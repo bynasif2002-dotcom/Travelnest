@@ -21,11 +21,15 @@
         }
     @endphp
 
-    <form method="POST" action="{{ route('admin.page-heroes.update', $pageHero) }}" class="tn-card-static p-4"
+    <form method="POST" action="{{ route('admin.page-heroes.update', $pageHero) }}" class="tn-card-static p-4 admin-content-form"
         enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
+        <div class="admin-content-form-intro">
+            <span class="admin-content-eyebrow">PAGE HERO DETAILS</span>
+            <p>Update the banner, supporting copy, and call to action for this page.</p>
+        </div>
         <div class="row g-3">
             <div class="col-md-4">
                 <label class="form-label">Badge</label>
@@ -63,13 +67,13 @@
             @if ($imagePath)
                 <div class="col-12">
                     <img src="{{ $imagePath }}" alt="{{ $pageHero->title }}" width="240" height="140"
-                        style="border-radius:12px;object-fit:cover;">
+                        class="admin-content-preview-image">
                 </div>
             @endif
         </div>
 
-        <div class="mt-4 d-flex gap-2">
-            <button class="btn-primary-tn" type="submit">Save Hero</button>
+        <div class="admin-content-form-actions">
+            <button class="btn-primary-tn btn-orange-tn" type="submit">Update</button>
             <a class="btn-outline-tn" href="{{ route('admin.page-heroes.index') }}">Cancel</a>
         </div>
     </form>

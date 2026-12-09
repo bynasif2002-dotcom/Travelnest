@@ -25,7 +25,7 @@
         @include('admin.hotels._form')
         <div class="mt-4 d-flex gap-2">
             {{-- Submit the form to create a new hotel. --}}
-            <button class="btn-primary-tn" type="submit">Create Hotel</button>
+            <button class="btn-primary-tn btn-add-tn" type="submit">Create Hotel</button>
             {{-- Return to the hotel list without saving. --}}
             <a class="btn-outline-tn" href="{{ route('admin.hotels.index') }}">Cancel</a>
         </div>

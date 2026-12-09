@@ -65,7 +65,7 @@
                             <div class="dest-location"><i class="fa-solid fa-location-dot"></i> {{ $package->location }}</div>
                             <h3 class="dest-title">{{ $package->name }}</h3>
                             <div class="dest-meta" style="flex-direction:column; align-items:flex-start; gap:0.6rem;">
-                                <div class="dest-price">{{ $package->duration }} · <strong>${{ number_format($package->price, 0) }}</strong></div>
+                                <div class="dest-price">{{ $package->duration }} · <strong>{{ number_format($package->price, 0) }}</strong></div>
                                 <div class="dest-price" style="font-size:0.85rem;">Agency: {{ $package->agency?->name ?? 'TravelNest' }}</div>
                             </div>
                             @auth

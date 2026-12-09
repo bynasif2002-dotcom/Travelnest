@@ -14,11 +14,15 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('admin.stories.store') }}" class="tn-card-static p-4"
+    <form method="POST" action="{{ route('admin.stories.store') }}" class="tn-card-static p-4 admin-content-form"
         enctype="multipart/form-data">
+        <div class="admin-content-form-intro">
+            <span class="admin-content-eyebrow">STORY DETAILS</span>
+            <p>Prepare the story text, image, and link for your editorial library.</p>
+        </div>
         @include('admin.stories._form')
-        <div class="mt-4 d-flex gap-2">
-            <button class="btn-primary-tn" type="submit">Create Story</button>
+        <div class="admin-content-form-actions">
+            <button class="btn-primary-tn btn-add-tn" type="submit">Create</button>
             <a class="btn-outline-tn" href="{{ route('admin.stories.index') }}">Cancel</a>
         </div>
     </form>

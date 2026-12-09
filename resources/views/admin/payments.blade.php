@@ -72,7 +72,7 @@
                                         data-bs-target="#paymentDetailModal" data-payment='@json($payment->gateway_response)'
                                         data-logs='@json($payment->logs)'
                                         data-transaction="{{ $payment->transaction_id }}">
-                                        View Details
+                                        Read
                                     </button>
                                     @if ($payment->status !== 'success')
                                         {{-- Retry sends admin to the public checkout for this booking. --}}

@@ -44,7 +44,7 @@
         @endphp
         <div class="col-12">
             <img src="{{ $imagePath }}" alt="{{ $experience->title }}" width="180" height="120"
-                style="border-radius:12px;object-fit:cover;">
+                class="admin-content-preview-image">
         </div>
     @endif
 </div>

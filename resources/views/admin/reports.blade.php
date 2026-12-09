@@ -42,9 +42,9 @@
                         <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Search (booking, txn, customer, agency, package)" class="tn-form-control" />
                     </div>
                     <div class="reports-filter-item reports-actions">
-                        <button class="btn-outline-tn" type="submit">Apply</button>
-                        <a class="btn-outline-tn" href="{{ route('admin.reports') }}">Reset</a>
-                        <a class="btn-outline-tn" href="{{ route('admin.reports', array_merge(request()->all(), ['export' => 'csv'])) }}">Export CSV</a>
+                        <button class="btn-primary-tn btn-orange-tn" type="submit">Apply</button>
+                        <a class="btn-primary-tn btn-orange-tn" href="{{ route('admin.reports') }}">Reset</a>
+                        <a class="btn-primary-tn btn-orange-tn" href="{{ route('admin.reports', array_merge(request()->all(), ['export' => 'csv'])) }}">Export CSV</a>
                     </div>
                 </div>
             </form>
@@ -232,7 +232,7 @@
                                         <span class="tn-badge tn-badge-{{ $badge }}">{{ ucfirst($status) }}</span>
                                     </td>
                                     <td>{{ $payment->created_at?->format('M d, Y H:i') }}</td>
-                                    <td><a href="{{ route('admin.payments.show', $payment) }}" class="text-primary-tn">View</a></td>
+                                    <td><a href="{{ route('admin.payments.show', $payment) }}" class="text-primary-tn">Read</a></td>
                                 </tr>
                             @empty
                                 <tr>
@@ -308,7 +308,7 @@
                                         @endif
                                     </td>
                                     <td>{{ $booking->created_at?->format('M d, Y H:i') }}</td>
-                                    <td><a href="{{ route('admin.bookings.show', $booking) }}" class="text-primary-tn">View</a></td>
+                                    <td><a href="{{ route('admin.bookings.show', $booking) }}" class="text-primary-tn">Read</a></td>
                                 </tr>
                             @empty
                                 <tr>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Agency;
 use App\Models\Package;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AdminPackageController extends Controller
 {
@@ -50,13 +51,19 @@ class AdminPackageController extends Controller
             'status' => ['required', 'in:active,draft,sold-out'],
             'is_featured' => ['nullable', 'boolean'],
             'featured_order' => ['nullable', 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'max:4096'],
             'image_url' => ['nullable', 'string', 'max:255'],
             'gradient' => ['nullable', 'string', 'max:255'],
         ]);
+        unset($data['image']);
 
         $data['is_featured'] = $request->boolean('is_featured');
         if (($data['featured_order'] ?? null) === '') {
             $data['featured_order'] = null;
+        }
+        $imagePath = $this->storeImage($request);
+        if ($imagePath) {
+            $data['image_url'] = $imagePath;
         }
         $data['booked'] = 0;
         Package::create($data);
@@ -77,13 +84,20 @@ class AdminPackageController extends Controller
             'status' => ['required', 'in:active,draft,sold-out'],
             'is_featured' => ['nullable', 'boolean'],
             'featured_order' => ['nullable', 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'max:4096'],
             'image_url' => ['nullable', 'string', 'max:255'],
             'gradient' => ['nullable', 'string', 'max:255'],
         ]);
+        unset($data['image']);
 
         $data['is_featured'] = $request->boolean('is_featured');
         if (($data['featured_order'] ?? null) === '') {
             $data['featured_order'] = null;
+        }
+        $imagePath = $this->storeImage($request);
+        if ($imagePath) {
+            $this->deleteImageIfLocal($package->image_url);
+            $data['image_url'] = $imagePath;
         }
         $package->update($data);
 
@@ -92,8 +106,27 @@ class AdminPackageController extends Controller
 
     public function destroy(Package $package)
     {
+        $this->deleteImageIfLocal($package->image_url);
         $package->delete();
 
         return redirect()->route('admin.packages')->with('success', 'Package deleted.');
+    }
+
+    private function storeImage(Request $request): ?string
+    {
+        if (!$request->hasFile('image')) {
+            return null;
+        }
+
+        return $request->file('image')->store('packages', 'public');
+    }
+
+    private function deleteImageIfLocal(?string $path): void
+    {
+        if (!$path || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return;
+        }
+
+        Storage::disk('public')->delete($path);
     }
 }

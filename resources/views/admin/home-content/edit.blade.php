@@ -4,6 +4,15 @@
 @section('page-title', 'Home Content')
 
 @section('content')
+    <div class="admin-content-page">
+        <div class="admin-content-page-header">
+            <div>
+                <span class="admin-content-eyebrow">HOMEPAGE EDITOR</span>
+                <p class="admin-content-description">Keep the homepage messaging and featured sections clear and up to date.</p>
+            </div>
+            <span class="admin-content-count"><i class="fas fa-globe me-1"></i> Public site</span>
+        </div>
+
     @if (session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
@@ -25,12 +34,24 @@
         }
     @endphp
 
-    <form method="POST" action="{{ route('admin.home-content.update') }}" class="tn-card-static p-4"
+    <form method="POST" action="{{ route('admin.home-content.update') }}" class="tn-card-static admin-content-form home-content-form"
         enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
-        <h3 class="mb-3">Hero</h3>
+        <div class="admin-content-form-intro">
+            <span class="admin-content-eyebrow">HOMEPAGE CONTENT</span>
+            <p>Changes are published to the public homepage after saving.</p>
+        </div>
+
+        <section class="home-content-section">
+            <div class="home-content-section-heading">
+                <span>01</span>
+                <div>
+                    <h3>Hero</h3>
+                    <p>Set the first message and call to action visitors see.</p>
+                </div>
+            </div>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <label class="form-label">Badge</label>
@@ -68,12 +89,20 @@
             @if ($heroImage)
                 <div class="col-12">
                     <img src="{{ $heroImage }}" alt="Hero image" width="240" height="140"
-                        style="border-radius:12px;object-fit:cover;">
+                        class="admin-content-preview-image">
                 </div>
             @endif
         </div>
+        </section>
 
-        <h3 class="mb-3">Featured Destinations</h3>
+        <section class="home-content-section">
+            <div class="home-content-section-heading">
+                <span>02</span>
+                <div>
+                    <h3>Featured Destinations</h3>
+                    <p>Shape the introduction to destination discovery.</p>
+                </div>
+            </div>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <label class="form-label">Badge</label>
@@ -90,8 +119,16 @@
                 <textarea name="destinations_subtitle" class="tn-form-control" rows="2">{{ old('destinations_subtitle', $homeContent->destinations_subtitle ?? '') }}</textarea>
             </div>
         </div>
+        </section>
 
-        <h3 class="mb-3">Featured Packages</h3>
+        <section class="home-content-section">
+            <div class="home-content-section-heading">
+                <span>03</span>
+                <div>
+                    <h3>Featured Packages</h3>
+                    <p>Update the copy above the featured package collection.</p>
+                </div>
+            </div>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <label class="form-label">Badge</label>
@@ -108,8 +145,16 @@
                 <textarea name="packages_subtitle" class="tn-form-control" rows="2">{{ old('packages_subtitle', $homeContent->packages_subtitle ?? '') }}</textarea>
             </div>
         </div>
+        </section>
 
-        <h3 class="mb-3">Experiences Section</h3>
+        <section class="home-content-section">
+            <div class="home-content-section-heading">
+                <span>04</span>
+                <div>
+                    <h3>Experiences Section</h3>
+                    <p>Introduce the experiences available to travelers.</p>
+                </div>
+            </div>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <label class="form-label">Badge</label>
@@ -126,8 +171,16 @@
                 <textarea name="experiences_subtitle" class="tn-form-control" rows="2">{{ old('experiences_subtitle', $homeContent->experiences_subtitle ?? '') }}</textarea>
             </div>
         </div>
+        </section>
 
-        <h3 class="mb-3">Stories Section</h3>
+        <section class="home-content-section">
+            <div class="home-content-section-heading">
+                <span>05</span>
+                <div>
+                    <h3>Stories Section</h3>
+                    <p>Set the editorial introduction to your travel stories.</p>
+                </div>
+            </div>
         <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <label class="form-label">Badge</label>
@@ -144,9 +197,14 @@
                 <textarea name="stories_subtitle" class="tn-form-control" rows="2">{{ old('stories_subtitle', $homeContent->stories_subtitle ?? '') }}</textarea>
             </div>
         </div>
+        </section>
 
-        <div class="d-flex gap-2">
-            <button class="btn-primary-tn" type="submit">Save Home Content</button>
+        <div class="admin-content-form-actions">
+            <span>Remember to save your changes before leaving.</span>
+            <button class="btn-primary-tn btn-orange-tn" type="submit">
+                <i class="fas fa-save me-1"></i> Save Home Content
+            </button>
         </div>
     </form>
+    </div>
 @endsection

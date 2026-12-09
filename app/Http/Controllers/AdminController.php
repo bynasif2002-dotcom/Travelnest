@@ -323,14 +323,4 @@ class AdminController extends Controller
         return [$labels, $revenue, $bookings];
     }
 
-    public function placeholder($page)
-    {
-        $allowed = ['coupons'];
-
-        if (!in_array($page, $allowed)) {
-            abort(404);
-        }
-
-        return view('admin.placeholder', compact('page'));
-    }
 }

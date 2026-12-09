@@ -13,7 +13,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="tn-card stat-card animate-in animate-in-delay-1">
                 <div class="stat-card-top">
-                    <div class="stat-icon green">
+                    <div class="stat-icon green dashboard-stat-icon">
                         <i class="fas fa-dollar-sign"></i>
                     </div>
                     <span class="stat-badge positive">+12.5%</span>
@@ -26,7 +26,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="tn-card stat-card animate-in animate-in-delay-2">
                 <div class="stat-card-top">
-                    <div class="stat-icon primary">
+                    <div class="stat-icon primary dashboard-stat-icon">
                         <i class="fas fa-calendar-check"></i>
                     </div>
                     <span class="stat-badge positive">+8.2%</span>
@@ -39,7 +39,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="tn-card stat-card animate-in animate-in-delay-3">
                 <div class="stat-card-top">
-                    <div class="stat-icon secondary">
+                    <div class="stat-icon secondary dashboard-stat-icon">
                         <i class="fas fa-building"></i>
                     </div>
                     <span class="stat-badge positive">+3.1%</span>
@@ -52,7 +52,7 @@
         <div class="col-md-6 col-xl-3">
             <div class="tn-card stat-card animate-in animate-in-delay-4">
                 <div class="stat-card-top">
-                    <div class="stat-icon purple">
+                    <div class="stat-icon purple dashboard-stat-icon">
                         <i class="fas fa-users"></i>
                     </div>
                     <span class="stat-badge negative">-2.4%</span>

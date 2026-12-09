@@ -86,7 +86,7 @@
                             </div>
                             <h3 class="dest-title">{{ $package['name'] }}</h3>
                             <div class="dest-meta" style="flex-direction:column;align-items:flex-start;gap:0.75rem;">
-                                <div class="dest-price">From <strong>${{ $package['price'] }}</strong> / person</div>
+                                <div class="dest-price">From <strong>{{ $package['price'] }}</strong> / person</div>
                                 <div class="dest-price">Duration: <strong>{{ $package['duration'] }}</strong></div>
                             </div>
                             <form method="POST" action="{{ route('bookings.from-package') }}" class="package-booking-form">
@@ -125,7 +125,7 @@
                         <div class="dest-location"><i class="fa-solid fa-location-dot"></i> Maldives</div>
                         <h3 class="dest-title">Lagoon Serenity Retreat</h3>
                         <div class="dest-meta">
-                            <div class="dest-price">From <strong>$420</strong> / night</div>
+                            <div class="dest-price">From <strong>420</strong> / night</div>
                             <a class="dest-btn" href="#"><i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>
@@ -141,7 +141,7 @@
                         <div class="dest-location"><i class="fa-solid fa-location-dot"></i> Santorini, Greece</div>
                         <h3 class="dest-title">Caldera Sunset Getaway</h3>
                         <div class="dest-meta">
-                            <div class="dest-price">From <strong>$310</strong> / night</div>
+                            <div class="dest-price">From <strong>310</strong> / night</div>
                             <a class="dest-btn" href="#"><i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>
@@ -156,7 +156,7 @@
                         <div class="dest-location"><i class="fa-solid fa-location-dot"></i> Tokyo, Japan</div>
                         <h3 class="dest-title">Neon Nights & Hidden Eats</h3>
                         <div class="dest-meta">
-                            <div class="dest-price">From <strong>$185</strong> / night</div>
+                            <div class="dest-price">From <strong>185</strong> / night</div>
                             <a class="dest-btn" href="#"><i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>
@@ -171,7 +171,7 @@
                         <div class="dest-location"><i class="fa-solid fa-location-dot"></i> Swiss Alps</div>
                         <h3 class="dest-title">Alpine Wellness Lodge</h3>
                         <div class="dest-meta">
-                            <div class="dest-price">From <strong>$260</strong> / night</div>
+                            <div class="dest-price">From <strong>260</strong> / night</div>
                             <a class="dest-btn" href="#"><i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>
@@ -187,7 +187,7 @@
                         <div class="dest-location"><i class="fa-solid fa-location-dot"></i> Peru</div>
                         <h3 class="dest-title">Inca Trail Immersion</h3>
                         <div class="dest-meta">
-                            <div class="dest-price">From <strong>$210</strong> / night</div>
+                            <div class="dest-price">From <strong>210</strong> / night</div>
                             <a class="dest-btn" href="#"><i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>

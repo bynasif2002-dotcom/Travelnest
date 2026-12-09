@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminAgencyController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminBookingController;
+use App\Http\Controllers\AdminCouponController;
 use App\Http\Controllers\AdminExperienceController;
 use App\Http\Controllers\AdminHotelController;
 use App\Http\Controllers\AdminHomeContentController;
@@ -61,7 +62,7 @@ Route::prefix('agency')->group(function () {
         ->middleware('auth:agency')
         ->name('agency.logout');
 
-    Route::middleware(['auth:agency', 'agency.approved'])->group(function () {
+    Route::middleware('auth:agency')->group(function () {
         Route::get('/dashboard', [AgencyDashboardController::class, 'index'])->name('agency.dashboard');
         Route::get('/packages', [AgencyPackageController::class, 'index'])->name('agency.packages.index');
         Route::get('/packages/create', [AgencyPackageController::class, 'create'])->name('agency.packages.create');
@@ -165,11 +166,14 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/home-content', [AdminHomeContentController::class, 'edit'])->name('admin.home-content.edit');
     Route::put('/home-content', [AdminHomeContentController::class, 'update'])->name('admin.home-content.update');
     Route::get('/page-heroes', [AdminPageHeroController::class, 'index'])->name('admin.page-heroes.index');
+    Route::get('/page-heroes/create', [AdminPageHeroController::class, 'create'])->name('admin.page-heroes.create');
+    Route::post('/page-heroes', [AdminPageHeroController::class, 'store'])->name('admin.page-heroes.store');
     Route::get('/page-heroes/{pageHero}/edit', [AdminPageHeroController::class, 'edit'])->name('admin.page-heroes.edit');
     Route::put('/page-heroes/{pageHero}', [AdminPageHeroController::class, 'update'])->name('admin.page-heroes.update');
+    Route::delete('/page-heroes/{pageHero}', [AdminPageHeroController::class, 'destroy'])->name('admin.page-heroes.destroy');
     Route::resource('/experiences', AdminExperienceController::class)->names('admin.experiences');
     Route::resource('/stories', AdminStoryController::class)->names('admin.stories');
     Route::resource('/hotels', AdminHotelController::class)->names('admin.hotels');
     Route::resource('/transport', AdminTransportController::class)->names('admin.transport');
-    Route::get('/{page}', [AdminController::class, 'placeholder'])->name('admin.placeholder');
+    Route::resource('/coupons', AdminCouponController::class)->except(['show'])->names('admin.coupons');
 });

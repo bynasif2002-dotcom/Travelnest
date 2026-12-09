@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice</title>
     <style>
-        body { font-family: DejaVu Sans, Arial, sans-serif; color: #1f2937; }
+        body { font-family: DejaVu Sans, Times New Roman, sans-serif; color: #1f2937; }
         .header { display: flex; justify-content: space-between; margin-bottom: 24px; }
         .title { font-size: 24px; font-weight: bold; }
         .meta { font-size: 12px; color: #6b7280; }

@@ -31,8 +31,8 @@
             <a class="btn-outline-tn"
                 href="{{ route('admin.users.export', ['search' => $search, 'status' => $statusFilter, 'role' => $roleFilter]) }}">
                 <i class="fas fa-download me-1"></i> Export</a>
-            <button class="btn-primary-tn" type="button" data-bs-toggle="modal" data-bs-target="#userFormModal"
-                data-add-user><i class="fas fa-plus me-1"></i> Add User</button>
+            <button class="btn-primary-tn btn-add-tn" type="button" data-bs-toggle="modal" data-bs-target="#userFormModal"
+                data-add-user><i class="fas fa-plus me-1"></i> Create</button>
         </div>
     </form>
 
@@ -113,10 +113,13 @@
                                     <button class="tn-action-btn" data-bs-toggle="dropdown"><i
                                             class="fas fa-ellipsis-v"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><button class="dropdown-item" type="button" data-add-user
+                                                data-bs-toggle="modal" data-bs-target="#userFormModal"><i
+                                                    class="fas fa-plus me-2"></i>Create</button></li>
                                         <li><a class="dropdown-item" href="#" data-action="view"><i
-                                                    class="fas fa-eye me-2"></i>View Profile</a></li>
+                                                    class="fas fa-eye me-2"></i>Read</a></li>
                                         <li><a class="dropdown-item" href="#" data-action="edit"><i
-                                                    class="fas fa-user-edit me-2"></i>Edit</a></li>
+                                                    class="fas fa-user-edit me-2"></i>Update</a></li>
                                         <li>
                                             <form method="POST" action="{{ route('admin.users.update', $user) }}">
                                                 @csrf
@@ -271,7 +274,7 @@
             const form = document.getElementById('userForm');
             const formTitle = document.getElementById('userFormTitle');
             const formMethod = document.getElementById('userFormMethod');
-            const addButton = document.querySelector('[data-add-user]');
+            const addButtons = document.querySelectorAll('[data-add-user]');
             const detailModalElement = document.getElementById('userDetailModal');
             const detailModal = detailModalElement ? new bootstrap.Modal(detailModalElement) : null;
 
@@ -307,12 +310,12 @@
                 detailModalElement.querySelector('#userDetailBookings').textContent = row.dataset.bookings || '-';
             };
 
-            if (addButton) {
-                addButton.addEventListener('click', () => {
+            addButtons.forEach((button) => {
+                button.addEventListener('click', () => {
                     if (formTitle) formTitle.textContent = 'Add User';
                     resetForm();
                 });
-            }
+            });
 
             if (statusSelect && filterForm) {
                 statusSelect.addEventListener('change', () => {

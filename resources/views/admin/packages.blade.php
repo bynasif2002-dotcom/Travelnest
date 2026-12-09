@@ -25,8 +25,8 @@
             </select>
             <button class="btn-outline-tn" type="submit">Filter</button>
         </div>
-        <button class="btn-primary-tn" type="button" data-bs-toggle="modal" data-bs-target="#packageFormModal"
-            data-add-package><i class="fas fa-plus me-1"></i> Add Package</button>
+        <button class="btn-primary-tn btn-add-tn" type="button" data-bs-toggle="modal" data-bs-target="#packageFormModal"
+            data-add-package><i class="fas fa-plus me-1"></i> Create</button>
     </form>
 
     <!-- Package cards grid. -->
@@ -34,8 +34,13 @@
         @forelse ($packages as $package)
             @php
                 $gradient = $package->gradient ?: 'linear-gradient(135deg, #2d8a7a 0%, #3da88f 50%, #d4a030 100%)';
-                $image = $package->image_url ?: 'images/dest_maldives_1775112608148.png';
-                $image = \Illuminate\Support\Str::startsWith($image, ['http://', 'https://', '/']) ? $image : asset($image);
+                $imageUrl = $package->image_url ?: 'images/dest_maldives_1775112608148.png';
+                $image = $imageUrl;
+                if ($image && !\Illuminate\Support\Str::startsWith($image, ['http://', 'https://', '/'])) {
+                    $image = \Illuminate\Support\Str::startsWith($image, 'images/')
+                        ? asset($image)
+                        : Storage::url($image);
+                }
                 $pct = $package->capacity > 0 ? round(($package->booked / $package->capacity) * 100) : 0;
             @endphp
             <div class="col-md-6 col-xl-4">
@@ -45,7 +50,8 @@
                     data-category="{{ $package->category }}" data-price="{{ $package->price }}"
                     data-duration="{{ $package->duration }}" data-location="{{ $package->location }}"
                     data-capacity="{{ $package->capacity }}" data-booked="{{ $package->booked }}"
-                    data-status="{{ $package->status }}" data-image="{{ $image }}"
+                    data-status="{{ $package->status }}" data-image="{{ $imageUrl }}"
+                    data-display-image="{{ $image }}"
                     data-gradient="{{ $gradient }}" data-featured="{{ $package->is_featured ? '1' : '0' }}"
                     data-featured-order="{{ $package->featured_order ?? '' }}"
                     data-update-url="{{ route('admin.packages.update', $package) }}">
@@ -54,9 +60,35 @@
                         <span class="package-card-category">{{ ucfirst($package->category) }}</span>
                     </div>
                     <div class="package-card-body">
-                        <h4 class="package-card-title">{{ $package->name }}</h4>
-                        <div class="package-card-agency"><i class="fas fa-building me-1"></i>
-                            {{ $package->agency?->name }}</div>
+                        <div class="package-card-heading">
+                            <div>
+                                <h4 class="package-card-title">{{ $package->name }}</h4>
+                                <div class="package-card-agency"><i class="fas fa-building me-1"></i>
+                                    {{ $package->agency?->name }}</div>
+                            </div>
+                            <div class="package-card-actions dropdown">
+                                <button class="tn-action-btn" type="button" data-bs-toggle="dropdown"
+                                    aria-label="Package actions"><i class="fas fa-ellipsis-v"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" data-add-package
+                                            data-bs-toggle="modal" data-bs-target="#packageFormModal"><i
+                                                class="fas fa-plus me-2"></i>Create</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="view"><i
+                                                class="fas fa-eye me-2"></i>Read</button></li>
+                                    <li><button class="dropdown-item" type="button" data-action="edit"><i
+                                                class="fas fa-edit me-2"></i>Update</button></li>
+                                    <li>
+                                        <form method="POST" action="{{ route('admin.packages.destroy', $package) }}"
+                                            onsubmit="return confirm('Delete this package?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="dropdown-item text-danger" type="submit"><i
+                                                    class="fas fa-trash me-2"></i>Delete</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                         <div class="package-card-price">From ${{ number_format($package->price, 0) }} <span>/person</span>
                         </div>
                         <div class="package-card-meta">
@@ -82,14 +114,6 @@
                         </div>
                     </div>
                     <div class="package-card-footer">
-                        <div class="d-flex align-items-center gap-2">
-                            <button class="btn-outline-tn btn-sm-tn" type="button" data-action="edit">Edit</button>
-                            <form method="POST" action="{{ route('admin.packages.destroy', $package) }}">
-                                @csrf
-                                @method('DELETE')
-                                <button class="btn-outline-tn btn-sm-tn" type="submit">Delete</button>
-                            </form>
-                        </div>
                         <form method="POST" action="{{ route('bookings.from-package') }}">
                             @csrf
                             <input type="hidden" name="package_id" value="{{ $package->id }}">
@@ -121,6 +145,39 @@
         {{ $packages->links('pagination::bootstrap-5') }}
     </div>
 
+    <div class="modal fade" id="packageDetailsModal" tabindex="-1" aria-labelledby="packageDetailsTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="packageDetailsTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <img id="packageDetailsImage" class="img-fluid rounded mb-3" alt="">
+                    <dl class="row mb-0">
+                        <dt class="col-5">Agency</dt>
+                        <dd class="col-7" id="packageDetailsAgency"></dd>
+                        <dt class="col-5">Category</dt>
+                        <dd class="col-7" id="packageDetailsCategory"></dd>
+                        <dt class="col-5">Price</dt>
+                        <dd class="col-7" id="packageDetailsPrice"></dd>
+                        <dt class="col-5">Duration</dt>
+                        <dd class="col-7" id="packageDetailsDuration"></dd>
+                        <dt class="col-5">Location</dt>
+                        <dd class="col-7" id="packageDetailsLocation"></dd>
+                        <dt class="col-5">Capacity</dt>
+                        <dd class="col-7" id="packageDetailsCapacity"></dd>
+                        <dt class="col-5">Booked</dt>
+                        <dd class="col-7" id="packageDetailsBooked"></dd>
+                        <dt class="col-5">Status</dt>
+                        <dd class="col-7" id="packageDetailsStatus"></dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Add / Edit Package Modal -->
     <div class="modal fade" id="packageFormModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -130,7 +187,8 @@
                         Add Package</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form id="packageForm" method="POST" action="{{ route('admin.packages.store') }}">
+                <form id="packageForm" method="POST" action="{{ route('admin.packages.store') }}"
+                    enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="_method" id="packageFormMethod" value="POST">
                     <div class="modal-body">
@@ -197,8 +255,14 @@
                                 </div>
                             </div>
                             <div class="col-12">
-                                <label class="tn-form-label" for="packageImage">Cover Image URL</label>
-                                <input class="tn-form-control" id="packageImage" name="image_url" type="text"
+                                <label class="tn-form-label" for="packageImageFile">Upload Package Photo</label>
+                                <input class="tn-form-control" id="packageImageFile" name="image" type="file"
+                                    accept="image/*">
+                                <small class="form-text text-muted">PNG, JPG, or WebP up to 4 MB.</small>
+                            </div>
+                            <div class="col-12">
+                                <label class="tn-form-label" for="packageImageUrl">Or use an image URL</label>
+                                <input class="tn-form-control" id="packageImageUrl" name="image_url" type="text"
                                     placeholder="https://example.com/image.jpg">
                             </div>
                             <div class="col-12">
@@ -224,7 +288,7 @@
             const form = document.getElementById('packageForm');
             const formMethod = document.getElementById('packageFormMethod');
             const formTitle = document.getElementById('packageFormTitle');
-            const addButton = document.querySelector('[data-add-package]');
+            const detailsModal = document.getElementById('packageDetailsModal');
 
             const resetForm = () => {
                 form.action = "{{ route('admin.packages.store') }}";
@@ -236,12 +300,33 @@
                 document.getElementById('packageFeatured').checked = false;
             };
 
-            if (addButton) {
-                addButton.addEventListener('click', () => {
+            document.querySelectorAll('[data-add-package]').forEach((button) => {
+                button.addEventListener('click', () => {
                     if (formTitle) formTitle.textContent = 'Add Package';
                     resetForm();
                 });
-            }
+            });
+
+            document.querySelectorAll('[data-action="view"]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const card = button.closest('.package-card');
+                    if (!card || !detailsModal) return;
+
+                    document.getElementById('packageDetailsTitle').textContent = card.dataset.name || '';
+                    document.getElementById('packageDetailsImage').src = card.dataset.displayImage || '';
+                    document.getElementById('packageDetailsImage').alt = card.dataset.name || '';
+                    document.getElementById('packageDetailsAgency').textContent = card.dataset.agency || 'N/A';
+                    document.getElementById('packageDetailsCategory').textContent = card.dataset.category || '';
+                    document.getElementById('packageDetailsPrice').textContent = `$${Number(card.dataset.price || 0).toFixed(2)}`;
+                    document.getElementById('packageDetailsDuration').textContent = card.dataset.duration || '';
+                    document.getElementById('packageDetailsLocation').textContent = card.dataset.location || '';
+                    document.getElementById('packageDetailsCapacity').textContent = card.dataset.capacity || '0';
+                    document.getElementById('packageDetailsBooked').textContent = card.dataset.booked || '0';
+                    document.getElementById('packageDetailsStatus').textContent = card.dataset.status || '';
+
+                    bootstrap.Modal.getOrCreateInstance(detailsModal).show();
+                });
+            });
 
             document.querySelectorAll('[data-action="edit"]').forEach((button) => {
                 button.addEventListener('click', (event) => {
@@ -259,7 +344,7 @@
                     document.getElementById('packageLocation').value = card.dataset.location || '';
                     document.getElementById('packageCapacity').value = card.dataset.capacity || '';
                     document.getElementById('packageStatus').value = card.dataset.status || 'active';
-                    document.getElementById('packageImage').value = card.dataset.image || '';
+                    document.getElementById('packageImageUrl').value = card.dataset.image || '';
                     document.getElementById('packageGradient').value = card.dataset.gradient || '';
                     document.getElementById('packageFeaturedOrder').value = card.dataset.featuredOrder || '';
                     document.getElementById('packageFeatured').checked = card.dataset.featured === '1';

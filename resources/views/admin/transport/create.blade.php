@@ -25,7 +25,7 @@
         @include('admin.transport._form')
         <div class="mt-4 d-flex gap-2">
             {{-- Submit the form to create a new transport. --}}
-            <button class="btn-primary-tn" type="submit">Create Transport</button>
+            <button class="btn-primary-tn btn-add-tn" type="submit">Create Transport</button>
             {{-- Return to the transport list without saving. --}}
             <a class="btn-outline-tn" href="{{ route('admin.transport.index') }}">Cancel</a>
         </div>

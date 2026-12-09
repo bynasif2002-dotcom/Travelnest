@@ -14,11 +14,15 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('admin.experiences.store') }}" class="tn-card-static p-4"
+    <form method="POST" action="{{ route('admin.experiences.store') }}" class="tn-card-static p-4 admin-content-form"
         enctype="multipart/form-data">
+        <div class="admin-content-form-intro">
+            <span class="admin-content-eyebrow">EXPERIENCE DETAILS</span>
+            <p>Add the title, imagery, and details visitors need to discover this experience.</p>
+        </div>
         @include('admin.experiences._form')
-        <div class="mt-4 d-flex gap-2">
-            <button class="btn-primary-tn" type="submit">Create Experience</button>
+        <div class="admin-content-form-actions">
+            <button class="btn-primary-tn btn-add-tn" type="submit">Create</button>
             <a class="btn-outline-tn" href="{{ route('admin.experiences.index') }}">Cancel</a>
         </div>
     </form>

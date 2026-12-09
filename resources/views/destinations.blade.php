@@ -55,7 +55,7 @@
                                 <p class="dest-price">{{ \Illuminate\Support\Str::limit($hotel->description, 100) }}</p>
                             @endif
                             <div class="dest-meta">
-                                <div class="dest-price">From <strong>${{ number_format($hotel->price_per_night, 0) }}</strong> / night</div>
+                                <div class="dest-price">From <strong>{{ number_format($hotel->price_per_night, 0) }}</strong> / night</div>
                                 <a class="dest-btn" href="{{ route('packages') }}"><i class="fa-solid fa-arrow-right"></i></a>
                             </div>
                         </div>

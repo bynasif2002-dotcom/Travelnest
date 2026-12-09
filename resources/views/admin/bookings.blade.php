@@ -32,7 +32,7 @@
             </select>
             <button class="btn-outline-tn" type="submit">Filter</button>
         </div>
-        <a class="btn-outline-tn"
+        <a class="btn-primary-tn btn-orange-tn"
             href="{{ route('admin.bookings.export', ['search' => $search, 'date' => $dateFilter, 'status' => $statusFilter, 'agency' => $agencyFilter]) }}">
             <i class="fas fa-file-csv me-1"></i> Export CSV</a>
     </form>
@@ -149,9 +149,9 @@
                                                 class="fas fa-ellipsis-v"></i></button>
                                         <ul class="dropdown-menu dropdown-menu-end">
                                             <li><a class="dropdown-item" href="#" data-action="view"><i
-                                                        class="fas fa-eye me-2"></i>View Details</a></li>
+                                                        class="fas fa-eye me-2"></i>Read</a></li>
                                             <li><a class="dropdown-item" href="#" data-action="status"><i
-                                                        class="fas fa-edit me-2"></i>Update Status</a></li>
+                                                        class="fas fa-edit me-2"></i>Update</a></li>
                                             <li><a class="dropdown-item" href="mailto:{{ $booking->user?->email }}"><i
                                                         class="fas fa-envelope me-2"></i>Send Email</a></li>
                                             @if ($booking->status !== 'cancelled')
@@ -266,7 +266,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn-outline-tn" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn-primary-tn">Save</button>
+                        <button type="submit" class="btn-primary-tn btn-orange-tn">Save</button>
                     </div>
                 </form>
             </div>

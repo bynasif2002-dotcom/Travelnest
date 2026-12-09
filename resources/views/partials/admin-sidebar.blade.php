@@ -15,7 +15,7 @@
     <nav class="sidebar-nav">
         <!-- MAIN -->
         <div class="nav-group-label">MAIN</div>
-        <a href="{{ url('/admin') }}" class="sidebar-nav-item {{ request()->is('admin') ? 'active' : '' }}">
+        <a href="{{ url('/admin') }}" class="sidebar-nav-item dashboard-nav-item {{ request()->is('admin') ? 'active' : '' }}">
             <i class="fas fa-chart-line"></i>
             <span class="nav-label-text">Dashboard</span>
         </a>
@@ -90,12 +90,15 @@
     <div class="sidebar-user-section">
         <div class="sidebar-user-avatar">AD</div>
         <div class="sidebar-user-info">
-            <div class="sidebar-user-name">Admin User</div>
+            <div class="sidebar-user-name">Admin</div>
             <div class="sidebar-user-email">admin@travelnest.com</div>
         </div>
-        <button class="sidebar-logout-btn" title="Logout">
-            <i class="fas fa-sign-out-alt"></i>
-        </button>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button class="sidebar-logout-btn" title="Logout" aria-label="Logout" type="submit">
+                <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </form>
     </div>
 </aside>
 

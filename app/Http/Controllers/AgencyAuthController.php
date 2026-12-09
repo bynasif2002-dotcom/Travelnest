@@ -75,22 +75,6 @@ class AgencyAuthController extends Controller
             'password' => ['required'],
         ]);
 
-        $agency = Agency::query()->where('email', $data['email'])->first();
-
-        if ($agency && $agency->status !== 'approved') {
-            // Surface a friendly status message when the agency is not approved.
-            $message = match ($agency->status) {
-                'pending' => 'Your agency is pending approval.',
-                'rejected' => 'Your agency registration was rejected.',
-                'suspended' => 'Your agency account is suspended.',
-                default => 'Your agency account is not active.',
-            };
-
-            return back()
-                ->withErrors(['login' => $message], 'agency_login')
-                ->withInput($request->only('email'));
-        }
-
         if (Auth::guard('agency')->attempt($data, $request->boolean('remember'))) {
             $request->session()->regenerate();
 

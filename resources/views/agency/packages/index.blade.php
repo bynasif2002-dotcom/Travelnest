@@ -34,7 +34,7 @@
                         <tr>
                             <td><strong>{{ $package->name }}</strong></td>
                             <td>{{ $package->location }}</td>
-                            <td>${{ number_format($package->price, 0) }}</td>
+                            <td>{{ number_format($package->price, 0) }}</td>
                             <td>
                                 <span class="tn-badge {{ $package->status === 'active' ? 'tn-badge-success' : 'tn-badge-muted' }}">
                                     {{ ucfirst($package->status) }}

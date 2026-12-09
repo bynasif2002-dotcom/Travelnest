@@ -84,7 +84,7 @@
                             <div class="dest-location"><i class="fa-solid fa-location-dot"></i> {{ $hotel->city }}, {{ $hotel->country }}</div>
                             <h3 class="dest-title">{{ $hotel->name }}</h3>
                             <div class="dest-meta">
-                                <div class="dest-price">From <strong>${{ number_format($hotel->price_per_night, 0) }}</strong> / night</div>
+                                <div class="dest-price">From <strong>{{ number_format($hotel->price_per_night, 0) }}</strong> / night</div>
                                 <a class="dest-btn" href="{{ route('destinations') }}"><i class="fa-solid fa-arrow-right"></i></a>
                             </div>
                         </div>
@@ -130,7 +130,7 @@
                             <div class="dest-location"><i class="fa-solid fa-location-dot"></i> {{ $package->location }}</div>
                             <h3 class="dest-title">{{ $package->name }}</h3>
                             <div class="dest-meta" style="flex-direction:column; align-items:flex-start; gap:0.5rem;">
-                                <div class="dest-price">{{ $package->duration }} · <strong>${{ number_format($package->price, 0) }}</strong></div>
+                                <div class="dest-price">{{ $package->duration }} · <strong>{{ number_format($package->price, 0) }}</strong></div>
                                 <a class="btn-primary" href="{{ route('packages') }}">View package</a>
                             </div>
                         </div>

@@ -1,4 +1,4 @@
-{{-- Use the shared admin layout for consistent UI. --}}
+kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
 @extends('layouts.admin')
 
 {{-- Browser tab title. --}}
@@ -28,8 +28,8 @@
         <div class="d-flex gap-2">
             <a class="btn-outline-tn" href="{{ route('admin.agencies.export', ['search' => $search, 'status' => $statusFilter]) }}">
                 <i class="fas fa-download me-1"></i> Export</a>
-            <button class="btn-primary-tn" type="button" data-bs-toggle="modal" data-bs-target="#agencyFormModal"
-                data-add-agency><i class="fas fa-plus me-1"></i> Add Agency</button>
+            <button class="btn-primary-tn btn-add-tn" type="button" data-bs-toggle="modal" data-bs-target="#agencyFormModal"
+                data-add-agency><i class="fas fa-plus me-1"></i> Create</button>
         </div>
     </form>
 
@@ -160,10 +160,13 @@
                                     <button class="tn-action-btn" data-bs-toggle="dropdown"><i
                                             class="fas fa-ellipsis-v"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><button class="dropdown-item" type="button" data-add-agency
+                                                data-bs-toggle="modal" data-bs-target="#agencyFormModal"><i
+                                                    class="fas fa-plus me-2"></i>Create</button></li>
                                         <li><a class="dropdown-item" href="#" data-action="view"><i
-                                                    class="fas fa-eye me-2"></i>View Details</a></li>
+                                                    class="fas fa-eye me-2"></i>Read</a></li>
                                         <li><a class="dropdown-item" href="#" data-action="edit"><i
-                                                    class="fas fa-edit me-2"></i>Edit</a></li>
+                                                    class="fas fa-edit me-2"></i>Update</a></li>
                                         <li>
                                             @if ($agency->status === 'pending')
                                                 <form method="POST" action="{{ route('admin.agencies.approve', $agency) }}">
@@ -506,7 +509,7 @@
             const form = document.getElementById('agencyForm');
             const formTitle = document.getElementById('agencyFormTitle');
             const formMethod = document.getElementById('agencyFormMethod');
-            const addButton = document.querySelector('[data-add-agency]');
+            const addButtons = document.querySelectorAll('[data-add-agency]');
             const detailModalElement = document.getElementById('agencyDetailModal');
             const detailModal = detailModalElement ? new bootstrap.Modal(detailModalElement) : null;
 
@@ -637,12 +640,12 @@
                 }
             };
 
-            if (addButton) {
-                addButton.addEventListener('click', () => {
+            addButtons.forEach((button) => {
+                button.addEventListener('click', () => {
                     if (formTitle) formTitle.textContent = 'Add Agency';
                     resetForm();
                 });
-            }
+            });
 
             if (statusSelect && filterForm) {
                 statusSelect.addEventListener('change', () => {
