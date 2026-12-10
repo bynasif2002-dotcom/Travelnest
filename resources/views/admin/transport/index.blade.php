@@ -35,7 +35,7 @@
         <div class="d-flex gap-2">
             {{-- Link to the create form for new transport items. --}}
             <a class="btn-primary-tn btn-add-tn" href="{{ route('admin.transport.create') }}"><i class="fas fa-plus me-1"></i>
-                Create</a>
+                Create Transport</a>
         </div>
     </form>
 
@@ -104,7 +104,7 @@
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item"
                                                 href="{{ route('admin.transport.create') }}"><i
-                                                    class="fas fa-plus me-2"></i>Create</a></li>
+                                                    class="fas fa-plus me-2"></i>Create Transport</a></li>
                                         <li><button class="dropdown-item" type="button"
                                                 data-action="view-transport"><i
                                                     class="fas fa-eye me-2"></i>Read</button></li>

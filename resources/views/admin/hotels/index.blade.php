@@ -29,7 +29,7 @@
         <div class="d-flex gap-2">
             {{-- Link to the create hotel form. --}}
             <a class="btn-primary-tn btn-add-tn" href="{{ route('admin.hotels.create') }}"><i class="fas fa-plus me-1"></i>
-                Create</a>
+                Create Hotel</a>
         </div>
     </form>
 
@@ -97,7 +97,7 @@
                                         aria-label="Hotel actions"><i class="fas fa-ellipsis-v"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="{{ route('admin.hotels.create') }}"><i
-                                                        class="fas fa-plus me-2"></i>Create</a></li>
+                                                        class="fas fa-plus me-2"></i>Create Hotel</a></li>
                                         <li><button class="dropdown-item" type="button" data-action="view-hotel"><i
                                                     class="fas fa-eye me-2"></i>Read</button></li>
                                         <li><a class="dropdown-item" href="{{ route('admin.hotels.edit', $hotel) }}"><i

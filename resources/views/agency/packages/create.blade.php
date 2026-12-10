@@ -17,7 +17,7 @@
     <form method="POST" action="{{ route('agency.packages.store') }}" class="tn-card-static p-4">
         @include('agency.packages._form')
         <div class="mt-4 d-flex gap-2">
-            <button class="btn-primary-tn" type="submit">Create Package</button>
+            <button class="btn-primary-tn btn-add-tn" type="submit">Create Package</button>
             <a class="btn-outline-tn" href="{{ route('agency.packages.index') }}">Cancel</a>
         </div>
     </form>

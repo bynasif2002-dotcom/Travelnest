@@ -24,7 +24,7 @@
                 <a class="btn-outline-tn" href="{{ route('admin.stories.index') }}">Reset</a>
             </div>
             <a class="btn-primary-tn btn-add-tn" href="{{ route('admin.stories.create') }}"><i class="fas fa-plus me-1"></i>
-                Create</a>
+                Create Story</a>
         </form>
 
         @if (session('success'))
@@ -94,7 +94,7 @@
                                             class="fas fa-ellipsis-v"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="{{ route('admin.stories.create') }}"><i
-                                                    class="fas fa-plus me-2"></i>Create</a></li>
+                                                    class="fas fa-plus me-2"></i>Create Story</a></li>
                                         <li><button class="dropdown-item" type="button" data-action="view-story"><i
                                                     class="fas fa-eye me-2"></i>Read</button></li>
                                         <li><a class="dropdown-item" href="{{ route('admin.stories.edit', $story) }}"><i

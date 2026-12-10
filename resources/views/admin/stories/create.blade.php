@@ -22,7 +22,7 @@
         </div>
         @include('admin.stories._form')
         <div class="admin-content-form-actions">
-            <button class="btn-primary-tn btn-add-tn" type="submit">Create</button>
+            <button class="btn-primary-tn btn-add-tn" type="submit">Create Story</button>
             <a class="btn-outline-tn" href="{{ route('admin.stories.index') }}">Cancel</a>
         </div>
     </form>

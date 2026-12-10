@@ -19,7 +19,7 @@
 
         <div class="d-flex justify-content-end">
             <a class="btn-primary-tn btn-add-tn" href="{{ route('admin.page-heroes.create') }}">
-                <i class="fas fa-plus me-1"></i> Create
+                <i class="fas fa-plus me-1"></i> Create Page Hero
             </a>
         </div>
 
@@ -77,7 +77,7 @@
                                         aria-label="Page hero actions"><i class="fas fa-ellipsis-v"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="{{ route('admin.page-heroes.create') }}">
-                                                <i class="fas fa-plus me-2"></i>Create
+                                                <i class="fas fa-plus me-2"></i>Create Page Hero
                                             </a></li>
                                         <li><button class="dropdown-item" type="button" data-action="view-page-hero">
                                                 <i class="fas fa-eye me-2"></i>Read

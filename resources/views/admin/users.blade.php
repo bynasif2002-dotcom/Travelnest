@@ -32,7 +32,7 @@
                 href="{{ route('admin.users.export', ['search' => $search, 'status' => $statusFilter, 'role' => $roleFilter]) }}">
                 <i class="fas fa-download me-1"></i> Export</a>
             <button class="btn-primary-tn btn-add-tn" type="button" data-bs-toggle="modal" data-bs-target="#userFormModal"
-                data-add-user><i class="fas fa-plus me-1"></i> Create</button>
+                data-add-user><i class="fas fa-plus me-1"></i> Create User</button>
         </div>
     </form>
 
@@ -115,7 +115,7 @@
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><button class="dropdown-item" type="button" data-add-user
                                                 data-bs-toggle="modal" data-bs-target="#userFormModal"><i
-                                                    class="fas fa-plus me-2"></i>Create</button></li>
+                                                    class="fas fa-plus me-2"></i>Create User</button></li>
                                         <li><a class="dropdown-item" href="#" data-action="view"><i
                                                     class="fas fa-eye me-2"></i>Read</a></li>
                                         <li><a class="dropdown-item" href="#" data-action="edit"><i

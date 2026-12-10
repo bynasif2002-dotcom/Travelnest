@@ -29,7 +29,7 @@ kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
             <a class="btn-outline-tn" href="{{ route('admin.agencies.export', ['search' => $search, 'status' => $statusFilter]) }}">
                 <i class="fas fa-download me-1"></i> Export</a>
             <button class="btn-primary-tn btn-add-tn" type="button" data-bs-toggle="modal" data-bs-target="#agencyFormModal"
-                data-add-agency><i class="fas fa-plus me-1"></i> Create</button>
+                data-add-agency><i class="fas fa-plus me-1"></i> Create Agency</button>
         </div>
     </form>
 
@@ -162,7 +162,7 @@ kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><button class="dropdown-item" type="button" data-add-agency
                                                 data-bs-toggle="modal" data-bs-target="#agencyFormModal"><i
-                                                    class="fas fa-plus me-2"></i>Create</button></li>
+                                                    class="fas fa-plus me-2"></i>Create Agency</button></li>
                                         <li><a class="dropdown-item" href="#" data-action="view"><i
                                                     class="fas fa-eye me-2"></i>Read</a></li>
                                         <li><a class="dropdown-item" href="#" data-action="edit"><i
