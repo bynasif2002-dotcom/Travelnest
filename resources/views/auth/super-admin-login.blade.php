@@ -188,7 +188,7 @@
                         @elseif ($mode === 'reset')
                             Update password
                         @else
-                            Continue to dashboard
+                            Sign in
                         @endif
                         <i class="fa-solid fa-arrow-right"></i>
                     </button>
@@ -201,7 +201,6 @@
                     </div>
                     <div class="super-login-links">
                         <a href="{{ route('home') }}"><i class="fa-solid fa-arrow-left me-1"></i> Return to TravelNest</a>
-                        <a href="{{ route('agency.login') }}">Agency portal</a>
                     </div>
                 @else
                     <div class="super-login-links">

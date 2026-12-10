@@ -27,6 +27,8 @@ class SuperAdminAccessTest extends TestCase
             ->assertSee('Sign in as Super Admin')
             ->assertSee('Remember me')
             ->assertSee('Forgot password?')
+            ->assertSee('Sign in')
+            ->assertDontSee('Agency portal')
             ->assertSee(route('super-admin.login.submit'));
     }
 
