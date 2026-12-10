@@ -61,6 +61,24 @@ class SuperAdminAccessTest extends TestCase
         $this->get(route('admin.users'))->assertOk();
     }
 
+    public function test_regular_customer_can_sign_in_through_the_standard_login(): void
+    {
+        $password = 'CustomerPassword123!';
+        $user = User::factory()->create([
+            'role' => 'user',
+            'is_admin' => false,
+            'status' => 'active',
+            'password' => $password,
+        ]);
+
+        $this->followingRedirects()->post(route('login.submit'), [
+            'email' => $user->email,
+            'password' => $password,
+        ])->assertOk();
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_standard_admin_cannot_sign_in_to_or_open_super_admin_dashboard(): void
     {
         $admin = User::factory()->create([
