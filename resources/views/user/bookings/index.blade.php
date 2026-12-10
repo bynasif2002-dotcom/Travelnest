@@ -43,10 +43,16 @@
                                                 <span class="badge bg-warning d-block mb-1">
                                                     <i class="fas fa-hourglass-half me-1"></i>Pending
                                                 </span>
-                                            @else
-                                                <span class="badge bg-danger d-block mb-1">
-                                                    <i class="fas fa-times-circle me-1"></i>{{ ucfirst($booking->status) }}
+                                            @elseif ($booking->status === 'completed')
+                                                <span class="badge bg-success d-block mb-1">
+                                                    <i class="fas fa-flag-checkered me-1"></i>Completed
                                                 </span>
+                                            @elseif ($booking->status === 'cancelled')
+                                                <span class="badge bg-danger d-block mb-1">
+                                                    <i class="fas fa-times-circle me-1"></i>Cancelled
+                                                </span>
+                                            @else
+                                                <span class="badge bg-secondary d-block mb-1">{{ ucfirst($booking->status) }}</span>
                                             @endif
 
                                             {{-- Payment Status Badge --}}
@@ -54,10 +60,14 @@
                                                 $payment = $booking->payments()->latest()->first();
                                                 $paymentStatus = $payment?->status ?? 'unpaid';
                                             @endphp
-                                            @if ($paymentStatus === 'paid')
+                                            @if (in_array($paymentStatus, ['paid', 'success'], true))
                                                 <span class="badge bg-info">
                                                     <i class="fas fa-credit-card me-1"></i>Paid
                                                 </span>
+                                            @elseif ($paymentStatus === 'pending')
+                                                <span class="badge bg-warning">Payment pending</span>
+                                            @elseif ($paymentStatus === 'failed')
+                                                <span class="badge bg-danger">Payment failed</span>
                                             @else
                                                 <span class="badge bg-secondary">Unpaid</span>
                                             @endif
@@ -107,12 +117,12 @@
                                 {{-- Card Footer with Actions --}}
                                 <div class="card-footer bg-light">
                                     <div class="d-grid gap-2">
-                                        @if ($payment && $payment->status === 'paid')
+                                        @if ($payment && in_array($payment->status, ['paid', 'success'], true))
                                             {{-- If payment is completed, show payment details link --}}
                                             <a href="{{ route('payment.show', $payment->id) }}" class="btn btn-sm btn-primary">
                                                 <i class="fas fa-receipt me-1"></i>View Payment Details
                                             </a>
-                                        @else
+                                        @elseif (!in_array($booking->status, ['cancelled', 'completed'], true))
                                             {{-- If no payment or unpaid, show process payment link --}}
                                             <a href="{{ route('payment.checkout', $booking->id) }}" class="btn btn-sm btn-success">
                                                 <i class="fas fa-credit-card me-1"></i>Process Payment

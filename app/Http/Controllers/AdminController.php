@@ -140,6 +140,7 @@ class AdminController extends Controller
         $totalBookings = (int) (clone $bookingsBase)->count();
         $pendingBookings = (int) (clone $bookingsBase)->where('status', 'pending')->count();
         $confirmedBookings = (int) (clone $bookingsBase)->where('status', 'confirmed')->count();
+        $completedBookings = (int) (clone $bookingsBase)->where('status', 'completed')->count();
         $cancelledBookings = (int) (clone $bookingsBase)->where('status', 'cancelled')->count();
 
         $totalPayments = (int) (clone $paymentsBase)->count();
@@ -225,6 +226,7 @@ class AdminController extends Controller
             'totalBookings' => $totalBookings,
             'pendingBookings' => $pendingBookings,
             'confirmedBookings' => $confirmedBookings,
+            'completedBookings' => $completedBookings,
             'cancelledBookings' => $cancelledBookings,
             'totalPayments' => $totalPayments,
             'successfulPayments' => $successfulPayments,

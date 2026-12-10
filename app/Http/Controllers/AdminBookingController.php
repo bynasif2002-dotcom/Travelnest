@@ -8,6 +8,13 @@ use Illuminate\Http\Request;
 
 class AdminBookingController extends Controller
 {
+    private const STATUS_TRANSITIONS = [
+        'pending' => ['confirmed', 'cancelled'],
+        'confirmed' => ['completed', 'cancelled'],
+        'cancelled' => [],
+        'completed' => [],
+    ];
+
     public function index(Request $request)
     {
         $search = $request->string('search')->trim()->toString();
@@ -15,7 +22,7 @@ class AdminBookingController extends Controller
         $agencyId = $request->string('agency')->trim()->toString();
         $date = $request->date('date');
 
-        $bookings = Booking::with(['user', 'agency', 'package'])
+        $bookings = Booking::with(['user', 'agency', 'package', 'payments'])
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($sub) use ($search) {
                     $sub->where('booking_reference', 'like', "%{$search}%")
@@ -62,12 +69,26 @@ class AdminBookingController extends Controller
     public function updateStatus(Request $request, Booking $booking)
     {
         $data = $request->validate([
-            'status' => ['required', 'in:confirmed,pending,cancelled'],
+            'status' => ['required', 'in:confirmed,pending,cancelled,completed'],
         ]);
+
+        if ($booking->status === $data['status']) {
+            return redirect()->route('admin.bookings')->with('success', 'Booking status is unchanged.');
+        }
+
+        if (!in_array($data['status'], self::STATUS_TRANSITIONS[$booking->status] ?? [], true)) {
+            return back()->withErrors([
+                'status' => 'This booking status cannot be changed to the selected status.',
+            ]);
+        }
 
         $booking->update(['status' => $data['status']]);
 
-        return redirect()->route('admin.bookings')->with('success', 'Booking updated.');
+        $message = $data['status'] === 'cancelled'
+            ? 'Booking cancelled. No refund was issued automatically.'
+            : 'Booking status updated.';
+
+        return redirect()->route('admin.bookings')->with('success', $message);
     }
 
     public function export(Request $request)

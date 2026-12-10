@@ -9,6 +9,7 @@ use App\Models\PaymentLog;
 use App\Services\Payments\ShurjoPayService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -25,6 +26,11 @@ class PaymentController extends Controller
     {
         $this->authorizeBooking($booking);
 
+        if (in_array($booking->status, ['cancelled', 'completed'], true)) {
+            return redirect()->route('user.bookings.index')
+                ->withErrors(['payment' => 'Payment is unavailable for this booking.']);
+        }
+
         $latestPayment = $booking->payments()->latest()->first();
 
         return view('payments.checkout', compact('booking', 'latestPayment'));
@@ -39,6 +45,9 @@ class PaymentController extends Controller
 
         $booking = Booking::findOrFail($data['booking_id']);
         $this->authorizeBooking($booking);
+        if ($redirect = $this->paymentUnavailableRedirect($booking)) {
+            return $redirect;
+        }
 
         $amount = max($booking->amount - $booking->discount_amount, 0);
         $transactionId = 'TN' . now()->format('YmdHis') . Str::upper(Str::random(6));
@@ -59,7 +68,7 @@ class PaymentController extends Controller
                 'status' => 'success',
                 'gateway_response' => ['demo' => true],
             ]);
-            $booking->update(['status' => 'confirmed']);
+            $this->confirmBookingUnlessClosed($booking);
             $this->sendConfirmationEmail($payment);
 
             return redirect()->route('payment.checkout', $booking->id)
@@ -154,6 +163,9 @@ class PaymentController extends Controller
         // Find booking and verify user authorization
         $booking = Booking::findOrFail($data['booking_id']);
         $this->authorizeBooking($booking);
+        if ($redirect = $this->paymentUnavailableRedirect($booking)) {
+            return $redirect;
+        }
 
         // Check if booking already has a confirmed payment
         $existingPayment = $booking->payments()
@@ -184,7 +196,7 @@ class PaymentController extends Controller
         ]);
 
         // Update booking status to confirmed
-        $booking->update(['status' => 'confirmed']);
+        $this->confirmBookingUnlessClosed($booking);
 
         // Log the payment for record-keeping
         $this->logGateway($payment, 'simple_payment', 'success', [
@@ -281,7 +293,7 @@ class PaymentController extends Controller
             'gateway_response' => array_merge($payment->gateway_response ?? [], ['validation' => $validation]),
         ]);
 
-        $payment->booking()->update(['status' => 'confirmed']);
+        $this->confirmBookingUnlessClosed($payment->booking);
 
         $this->sendConfirmationEmail($payment);
 
@@ -348,6 +360,30 @@ class PaymentController extends Controller
         }
     }
 
+    private function paymentUnavailableRedirect(Booking $booking): ?RedirectResponse
+    {
+        if (in_array($booking->status, ['cancelled', 'completed'], true)) {
+            return redirect()->route('user.bookings.index')
+                ->withErrors(['payment' => 'Payment is unavailable for this booking.']);
+        }
+
+        return null;
+    }
+
+    private function confirmBookingUnlessClosed(Booking $booking): void
+    {
+        if (in_array($booking->status, ['cancelled', 'completed'], true)) {
+            Log::warning('A payment completed for a closed booking; manual review is required.', [
+                'booking_id' => $booking->id,
+                'booking_reference' => $booking->booking_reference,
+            ]);
+
+            return;
+        }
+
+        $booking->update(['status' => 'confirmed']);
+    }
+
     private function sendConfirmationEmail(Payment $payment): void
     {
         SendPaymentConfirmationJob::dispatch($payment->id);
@@ -371,7 +407,7 @@ class PaymentController extends Controller
             ],
         ]);
 
-        $booking->update(['status' => 'confirmed']);
+        $this->confirmBookingUnlessClosed($booking);
 
         $this->logGateway($payment, 'local_payment', 'success', [
             'method' => $paymentMethod,

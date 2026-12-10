@@ -7,6 +7,17 @@
 @section('page-title', 'Bookings Management')
 
 @section('content')
+    @if (session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            @foreach ($errors->all() as $error)
+                <div>{{ $error }}</div>
+            @endforeach
+        </div>
+    @endif
+
     <!-- Toolbar with search, date, and filter controls. -->
     <form class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" method="GET"
         action="{{ route('admin.bookings') }}">
@@ -22,6 +33,7 @@
                 <option value="confirmed" @selected($statusFilter === 'confirmed')>Confirmed</option>
                 <option value="pending" @selected($statusFilter === 'pending')>Pending</option>
                 <option value="cancelled" @selected($statusFilter === 'cancelled')>Cancelled</option>
+                <option value="completed" @selected($statusFilter === 'completed')>Completed</option>
             </select>
             <select class="tn-form-control" name="agency" style="width:160px;">
                 <option value="all" @selected($agencyFilter === 'all')>All Agencies</option>
@@ -39,7 +51,7 @@
 
     <!-- Summary cards. -->
     <div class="row g-3 mb-4">
-        <div class="col-md-3">
+        <div class="col-sm-6 col-xl">
             <div class="stat-card">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -51,7 +63,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-sm-6 col-xl">
             <div class="stat-card">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -63,7 +75,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-sm-6 col-xl">
             <div class="stat-card">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -75,7 +87,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-sm-6 col-xl">
             <div class="stat-card">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -84,6 +96,18 @@
                             {{ number_format($statusCounts->get('cancelled', 0)) }}</div>
                     </div>
                     <div class="stat-icon stat-icon-danger"><i class="fas fa-ban"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <p class="text-muted-tn mb-1" style="font-size:13px;">Completed</p>
+                        <div style="font-family:'Space Grotesk';font-weight:700;font-size:20px;">
+                            {{ number_format($statusCounts->get('completed', 0)) }}</div>
+                    </div>
+                    <div class="stat-icon stat-icon-success"><i class="fas fa-flag-checkered"></i></div>
                 </div>
             </div>
         </div>
@@ -111,8 +135,14 @@
                         @forelse ($bookings as $booking)
                             @php
                                 // Get latest payment for this booking
-                                $payment = $booking->payments()->latest()->first();
+                                $payment = $booking->payments->sortByDesc('created_at')->first();
                                 $paymentStatus = $payment?->status ?? 'unpaid';
+                                $paymentStatusBadge = match ($paymentStatus) {
+                                    'paid', 'success' => 'success',
+                                    'pending' => 'warning',
+                                    'failed' => 'danger',
+                                    default => 'muted',
+                                };
                             @endphp
                             <tr data-booking-id="{{ $booking->booking_reference }}"
                                 data-customer="{{ $booking->user?->name }}" data-email="{{ $booking->user?->email }}"
@@ -128,20 +158,24 @@
                                 <td>{{ $booking->agency?->name ?? '-' }}</td>
                                 <td>{{ optional($booking->travel_date)->format('M d, Y') }}</td>
                                 <td style="font-weight:700;">${{ number_format($booking->amount, 0) }}</td>
-                                <td><span
-                                        class="tn-badge tn-badge-{{ $booking->status === 'confirmed' ? 'success' : ($booking->status === 'pending' ? 'warning' : 'danger') }}">
+                                @php
+                                    $bookingStatusBadge = match ($booking->status) {
+                                        'confirmed', 'completed' => 'success',
+                                        'pending' => 'warning',
+                                        default => 'danger',
+                                    };
+                                @endphp
+                                <td><span class="tn-badge tn-badge-{{ $bookingStatusBadge }}">
                                         {{ ucfirst($booking->status) }}</span>
                                 </td>
                                 <td>
-                                    @if ($paymentStatus === 'paid')
-                                        <span class="tn-badge tn-badge-success">
+                                    <span class="tn-badge tn-badge-{{ $paymentStatusBadge }}">
+                                        @if (in_array($paymentStatus, ['paid', 'success'], true))
                                             <i class="fas fa-credit-card me-1"></i>Paid
-                                        </span>
-                                    @else
-                                        <span class="tn-badge tn-badge-warning">
-                                            <i class="fas fa-hourglass-half me-1"></i>Unpaid
-                                        </span>
-                                    @endif
+                                        @else
+                                            {{ ucfirst($paymentStatus) }}
+                                        @endif
+                                    </span>
                                 </td>
                                 <td>
                                     <div class="dropdown">
@@ -150,17 +184,20 @@
                                         <ul class="dropdown-menu dropdown-menu-end">
                                             <li><a class="dropdown-item" href="#" data-action="view"><i
                                                         class="fas fa-eye me-2"></i>Read</a></li>
-                                            <li><a class="dropdown-item" href="#" data-action="status"><i
-                                                        class="fas fa-edit me-2"></i>Update</a></li>
+                                            @if (in_array($booking->status, ['pending', 'confirmed'], true))
+                                                <li><a class="dropdown-item" href="#" data-action="status"><i
+                                                            class="fas fa-edit me-2"></i>Update</a></li>
+                                            @endif
                                             <li><a class="dropdown-item" href="mailto:{{ $booking->user?->email }}"><i
                                                         class="fas fa-envelope me-2"></i>Send Email</a></li>
-                                            @if ($booking->status !== 'cancelled')
+                                            @if (in_array($booking->status, ['pending', 'confirmed'], true))
                                                 <li>
                                                     <hr class="dropdown-divider">
                                                 </li>
                                                 <li>
                                                     <form method="POST"
-                                                        action="{{ route('admin.bookings.status', $booking) }}">
+                                                        action="{{ route('admin.bookings.status', $booking) }}"
+                                                        onsubmit="return confirm('Cancel this booking? No refund will be issued automatically.');">
                                                         @csrf
                                                         @method('PUT')
                                                         <input type="hidden" name="status" value="cancelled">
@@ -175,7 +212,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-muted-tn" style="padding:1.5rem;">No bookings found.</td>
+                                <td colspan="9" class="text-muted-tn" style="padding:1.5rem;">No bookings found.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -259,9 +296,10 @@
                     <div class="modal-body">
                         <label class="tn-form-label" for="bookingStatusSelect">Status</label>
                         <select class="tn-form-control" id="bookingStatusSelect" name="status">
-                            <option value="confirmed">Confirmed</option>
                             <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
                             <option value="cancelled">Cancelled</option>
+                            <option value="completed">Completed</option>
                         </select>
                     </div>
                     <div class="modal-footer">
@@ -299,7 +337,7 @@
                 // Update booking status badge
                 const statusBadge = detailModalElement.querySelector('#detailStatus');
                 const status = row.dataset.status || 'pending';
-                statusBadge.className = status === 'confirmed'
+                statusBadge.className = ['confirmed', 'completed'].includes(status)
                     ? 'tn-badge tn-badge-success'
                     : status === 'pending'
                         ? 'tn-badge tn-badge-warning'
@@ -309,12 +347,18 @@
                 // Update payment status badge
                 const paymentStatusBadge = detailModalElement.querySelector('#detailPaymentStatus');
                 const paymentStatus = row.dataset.paymentStatus || 'unpaid';
-                paymentStatusBadge.className = paymentStatus === 'paid'
+                paymentStatusBadge.className = ['paid', 'success'].includes(paymentStatus)
                     ? 'tn-badge tn-badge-success'
-                    : 'tn-badge tn-badge-warning';
-                paymentStatusBadge.innerHTML = paymentStatus === 'paid'
+                    : paymentStatus === 'pending'
+                        ? 'tn-badge tn-badge-warning'
+                        : paymentStatus === 'failed'
+                            ? 'tn-badge tn-badge-danger'
+                            : 'tn-badge tn-badge-muted';
+                paymentStatusBadge.innerHTML = ['paid', 'success'].includes(paymentStatus)
                     ? '<i class="fas fa-credit-card me-1"></i>Paid'
-                    : '<i class="fas fa-hourglass-half me-1"></i>Unpaid';
+                    : paymentStatus === 'unpaid'
+                        ? 'Unpaid'
+                        : paymentStatus.charAt(0).toUpperCase() + paymentStatus.slice(1);
             };
 
             document.querySelectorAll('[data-action="view"]').forEach((button) => {
@@ -333,7 +377,18 @@
                     const row = button.closest('tr');
                     if (!row || !statusForm) return;
                     statusForm.action = row.dataset.updateUrl;
-                    if (statusSelect) statusSelect.value = row.dataset.status || 'pending';
+                    if (statusSelect) {
+                        const currentStatus = row.dataset.status || 'pending';
+                        const nextStatuses = {
+                            pending: ['confirmed', 'cancelled'],
+                            confirmed: ['completed', 'cancelled'],
+                        }[currentStatus] || [];
+
+                        Array.from(statusSelect.options).forEach((option) => {
+                            option.hidden = option.value !== currentStatus && !nextStatuses.includes(option.value);
+                        });
+                        statusSelect.value = currentStatus;
+                    }
                     statusModal?.show();
                 });
             });

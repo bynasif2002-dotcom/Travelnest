@@ -71,6 +71,10 @@
                     <div class="stat-label">Confirmed bookings</div>
                 </div>
                 <div class="tn-card stat-card">
+                    <div class="stat-value">{{ number_format($completedBookings) }}</div>
+                    <div class="stat-label">Completed bookings</div>
+                </div>
+                <div class="tn-card stat-card">
                     <div class="stat-value">{{ number_format($cancelledBookings) }}</div>
                     <div class="stat-label">Cancelled bookings</div>
                 </div>
