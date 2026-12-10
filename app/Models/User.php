@@ -14,6 +14,13 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
+    private const ADMIN_ROLE_MAP = [
+        'admin' => 'Admin',
+        'operations' => 'Operations',
+        'finance' => 'Finance',
+        'content_editor' => 'Content Editor',
+    ];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -55,5 +62,24 @@ class User extends Authenticatable
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function isFullAdmin(): bool
+    {
+        return $this->hasRole('Admin')
+            || $this->role === 'admin'
+            || $this->is_admin;
+    }
+
+    public function isAdminPanelUser(): bool
+    {
+        return $this->isFullAdmin()
+            || isset(self::ADMIN_ROLE_MAP[$this->role])
+            || $this->hasAnyRole(array_values(array_diff(self::ADMIN_ROLE_MAP, ['Admin'])));
+    }
+
+    public function hasAdminPermission(string $permission): bool
+    {
+        return $this->isFullAdmin() || $this->can($permission);
     }
 }

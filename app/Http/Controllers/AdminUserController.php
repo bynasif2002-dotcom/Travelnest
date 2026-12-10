@@ -9,6 +9,13 @@ use Illuminate\Support\Str;
 
 class AdminUserController extends Controller
 {
+    private const ADMIN_ROLE_MAP = [
+        'admin' => 'Admin',
+        'operations' => 'Operations',
+        'finance' => 'Finance',
+        'content_editor' => 'Content Editor',
+    ];
+
     public function index(Request $request)
     {
         $search = $request->string('search')->trim()->toString();
@@ -100,19 +107,22 @@ class AdminUserController extends Controller
 
     public function store(Request $request)
     {
+        $staffRole = in_array($request->input('role'), array_keys(self::ADMIN_ROLE_MAP), true);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'in:admin,agency,customer,user'],
+            'role' => ['required', 'in:admin,operations,finance,content_editor,agency,customer,user'],
             'status' => ['required', 'in:active,pending,suspended'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => $staffRole
+                ? ['required', 'string', 'min:12']
+                : ['nullable', 'string', 'min:6'],
         ]);
 
         $role = $data['role'] === 'user' ? 'customer' : $data['role'];
 
         $password = $data['password'] ?? Str::random(12);
 
-        User::create([
+        $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'role' => $role,
@@ -120,6 +130,8 @@ class AdminUserController extends Controller
             'is_admin' => $role === 'admin',
             'password' => Hash::make($password),
         ]);
+
+        $this->syncAdminRole($user, $role);
 
         return redirect()->route('admin.users')->with('success', 'User created.');
     }
@@ -129,7 +141,7 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'role' => ['required', 'in:admin,agency,customer,user'],
+            'role' => ['required', 'in:admin,operations,finance,content_editor,agency,customer,user'],
             'status' => ['required', 'in:active,pending,suspended'],
             'password' => ['nullable', 'string', 'min:6'],
         ]);
@@ -149,6 +161,7 @@ class AdminUserController extends Controller
         }
 
         $user->update($payload);
+        $this->syncAdminRole($user, $role);
 
         return redirect()->route('admin.users')->with('success', 'User updated.');
     }
@@ -158,5 +171,19 @@ class AdminUserController extends Controller
         $user->delete();
 
         return redirect()->route('admin.users')->with('success', 'User deleted.');
+    }
+
+    private function syncAdminRole(User $user, string $role): void
+    {
+        if (isset(self::ADMIN_ROLE_MAP[$role])) {
+            $user->syncRoles([self::ADMIN_ROLE_MAP[$role]]);
+            return;
+        }
+
+        foreach (array_values(self::ADMIN_ROLE_MAP) as $adminRole) {
+            if ($user->hasRole($adminRole)) {
+                $user->removeRole($adminRole);
+            }
+        }
     }
 }

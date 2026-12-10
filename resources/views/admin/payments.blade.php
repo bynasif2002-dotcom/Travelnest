@@ -117,7 +117,7 @@
                                         data-transaction="{{ $payment->transaction_id }}">
                                         Gateway
                                     </button>
-                                    @if (!in_array($payment->status, ['success', 'paid'], true) && $payment->booking)
+                                    @if (auth()->user()?->isFullAdmin() && !in_array($payment->status, ['success', 'paid'], true) && $payment->booking)
                                         <a class="btn-primary-tn btn-sm-tn"
                                             href="{{ route('payment.checkout', $payment->booking_id) }}">
                                             Retry

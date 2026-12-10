@@ -35,7 +35,7 @@ class AuthController extends Controller
             $request->session()->regenerate();
 
             $user = $request->user();
-            $isAdmin = $user && (($user->role ?? null) === 'admin' || ($user->is_admin ?? false));
+            $isAdmin = $user?->isAdminPanelUser() ?? false;
             if ($isAdmin) {
                 return redirect()->route('admin.dashboard');
             }

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminAgencyController;
+use App\Http\Controllers\AdminAuditLogController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminBookingController;
 use App\Http\Controllers\AdminCouponController;
@@ -126,54 +127,81 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/', function () {
         return redirect()->route('admin.dashboard');
     });
-    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('admin.dashboard');
-    Route::get('/agencies', [AdminAgencyController::class, 'index'])->name('admin.agencies');
-    Route::get('/agencies/export', [AdminAgencyController::class, 'export'])->name('admin.agencies.export');
-    Route::post('/agencies', [AdminAgencyController::class, 'store'])->name('admin.agencies.store');
-    Route::put('/agencies/{agency}', [AdminAgencyController::class, 'update'])->name('admin.agencies.update');
-    Route::put('/agencies/{agency}/approve', [AdminAgencyController::class, 'approve'])->name('admin.agencies.approve');
-    Route::put('/agencies/{agency}/reject', [AdminAgencyController::class, 'reject'])->name('admin.agencies.reject');
-    // Routes for viewing and downloading agency business documents
-    Route::get('/agencies/{agency}/document/view', [AdminAgencyController::class, 'viewDocument'])->name('admin.agencies.document.view');
-    Route::get('/agencies/{agency}/document/download', [AdminAgencyController::class, 'downloadDocument'])->name('admin.agencies.document.download');
-    Route::delete('/agencies/{agency}', [AdminAgencyController::class, 'destroy'])->name('admin.agencies.destroy');
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])
+        ->middleware('admin.permission:admin.dashboard.view')
+        ->name('admin.dashboard');
 
-    Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users');
-    Route::get('/users/export', [AdminUserController::class, 'export'])->name('admin.users.export');
-    Route::post('/users', [AdminUserController::class, 'store'])->name('admin.users.store');
-    Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');
-    Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+    Route::middleware('admin.permission:admin.agencies.manage')->group(function () {
+        Route::get('/agencies', [AdminAgencyController::class, 'index'])->name('admin.agencies');
+        Route::get('/agencies/export', [AdminAgencyController::class, 'export'])->name('admin.agencies.export');
+        Route::post('/agencies', [AdminAgencyController::class, 'store'])->name('admin.agencies.store');
+        Route::put('/agencies/{agency}', [AdminAgencyController::class, 'update'])->name('admin.agencies.update');
+        Route::put('/agencies/{agency}/approve', [AdminAgencyController::class, 'approve'])->name('admin.agencies.approve');
+        Route::put('/agencies/{agency}/reject', [AdminAgencyController::class, 'reject'])->name('admin.agencies.reject');
+        Route::get('/agencies/{agency}/document/view', [AdminAgencyController::class, 'viewDocument'])->name('admin.agencies.document.view');
+        Route::get('/agencies/{agency}/document/download', [AdminAgencyController::class, 'downloadDocument'])->name('admin.agencies.document.download');
+        Route::delete('/agencies/{agency}', [AdminAgencyController::class, 'destroy'])->name('admin.agencies.destroy');
+    });
 
-    Route::get('/bookings', [AdminBookingController::class, 'index'])->name('admin.bookings');
-    Route::get('/bookings/export', [AdminBookingController::class, 'export'])->name('admin.bookings.export');
-    Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('admin.bookings.show');
-    Route::put('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('admin.bookings.status');
+    Route::middleware('admin.permission:admin.users.manage')->group(function () {
+        Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users');
+        Route::get('/users/export', [AdminUserController::class, 'export'])->name('admin.users.export');
+        Route::post('/users', [AdminUserController::class, 'store'])->name('admin.users.store');
+        Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('admin.users.update');
+        Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
+    });
 
-    Route::get('/packages', [AdminPackageController::class, 'index'])->name('admin.packages');
-    Route::post('/packages', [AdminPackageController::class, 'store'])->name('admin.packages.store');
-    Route::put('/packages/{package}', [AdminPackageController::class, 'update'])->name('admin.packages.update');
-    Route::delete('/packages/{package}', [AdminPackageController::class, 'destroy'])->name('admin.packages.destroy');
-    Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('admin.notifications');
+    Route::middleware('admin.permission:admin.bookings.manage')->group(function () {
+        Route::get('/bookings', [AdminBookingController::class, 'index'])->name('admin.bookings');
+        Route::get('/bookings/export', [AdminBookingController::class, 'export'])->name('admin.bookings.export');
+        Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('admin.bookings.show');
+        Route::put('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('admin.bookings.status');
+    });
+
+    Route::middleware('admin.permission:admin.inventory.manage')->group(function () {
+        Route::get('/packages', [AdminPackageController::class, 'index'])->name('admin.packages');
+        Route::post('/packages', [AdminPackageController::class, 'store'])->name('admin.packages.store');
+        Route::put('/packages/{package}', [AdminPackageController::class, 'update'])->name('admin.packages.update');
+        Route::delete('/packages/{package}', [AdminPackageController::class, 'destroy'])->name('admin.packages.destroy');
+        Route::resource('/hotels', AdminHotelController::class)->names('admin.hotels');
+        Route::resource('/transport', AdminTransportController::class)->names('admin.transport');
+        Route::resource('/coupons', AdminCouponController::class)->except(['show'])->names('admin.coupons');
+    });
+
+    Route::get('/notifications', [AdminNotificationController::class, 'index'])
+        ->middleware('admin.permission:admin.notifications.view')
+        ->name('admin.notifications');
     Route::post('/notifications/mark-all-read', [AdminNotificationController::class, 'markAllRead'])
+        ->middleware('admin.permission:admin.notifications.view')
         ->name('admin.notifications.markAll');
     Route::patch('/notifications/{notification}/read', [AdminNotificationController::class, 'markRead'])
+        ->middleware('admin.permission:admin.notifications.view')
         ->name('admin.notifications.read');
-    Route::get('/payments', [AdminPaymentController::class, 'index'])->name('admin.payments');
-    Route::get('/payments/{payment}', [AdminPaymentController::class, 'show'])->name('admin.payments.show');
-    Route::get('/reports', [AdminController::class, 'reports'])->name('admin.reports');
-    Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
-    Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
-    Route::get('/home-content', [AdminHomeContentController::class, 'edit'])->name('admin.home-content.edit');
-    Route::put('/home-content', [AdminHomeContentController::class, 'update'])->name('admin.home-content.update');
-    Route::get('/page-heroes', [AdminPageHeroController::class, 'index'])->name('admin.page-heroes.index');
-    Route::get('/page-heroes/create', [AdminPageHeroController::class, 'create'])->name('admin.page-heroes.create');
-    Route::post('/page-heroes', [AdminPageHeroController::class, 'store'])->name('admin.page-heroes.store');
-    Route::get('/page-heroes/{pageHero}/edit', [AdminPageHeroController::class, 'edit'])->name('admin.page-heroes.edit');
-    Route::put('/page-heroes/{pageHero}', [AdminPageHeroController::class, 'update'])->name('admin.page-heroes.update');
-    Route::delete('/page-heroes/{pageHero}', [AdminPageHeroController::class, 'destroy'])->name('admin.page-heroes.destroy');
-    Route::resource('/experiences', AdminExperienceController::class)->names('admin.experiences');
-    Route::resource('/stories', AdminStoryController::class)->names('admin.stories');
-    Route::resource('/hotels', AdminHotelController::class)->names('admin.hotels');
-    Route::resource('/transport', AdminTransportController::class)->names('admin.transport');
-    Route::resource('/coupons', AdminCouponController::class)->except(['show'])->names('admin.coupons');
+
+    Route::middleware('admin.permission:admin.payments.manage')->group(function () {
+        Route::get('/payments', [AdminPaymentController::class, 'index'])->name('admin.payments');
+        Route::get('/payments/{payment}', [AdminPaymentController::class, 'show'])->name('admin.payments.show');
+    });
+    Route::get('/reports', [AdminController::class, 'reports'])
+        ->middleware('admin.permission:admin.reports.view')
+        ->name('admin.reports');
+    Route::middleware('admin.permission:admin.settings.manage')->group(function () {
+        Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings');
+        Route::post('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+    });
+    Route::get('/activity', [AdminAuditLogController::class, 'index'])
+        ->middleware('admin.permission:admin.audit.view')
+        ->name('admin.activity');
+    Route::middleware('admin.permission:admin.cms.manage')->group(function () {
+        Route::get('/home-content', [AdminHomeContentController::class, 'edit'])->name('admin.home-content.edit');
+        Route::put('/home-content', [AdminHomeContentController::class, 'update'])->name('admin.home-content.update');
+        Route::get('/page-heroes', [AdminPageHeroController::class, 'index'])->name('admin.page-heroes.index');
+        Route::get('/page-heroes/create', [AdminPageHeroController::class, 'create'])->name('admin.page-heroes.create');
+        Route::post('/page-heroes', [AdminPageHeroController::class, 'store'])->name('admin.page-heroes.store');
+        Route::get('/page-heroes/{pageHero}/edit', [AdminPageHeroController::class, 'edit'])->name('admin.page-heroes.edit');
+        Route::put('/page-heroes/{pageHero}', [AdminPageHeroController::class, 'update'])->name('admin.page-heroes.update');
+        Route::delete('/page-heroes/{pageHero}', [AdminPageHeroController::class, 'destroy'])->name('admin.page-heroes.destroy');
+        Route::resource('/experiences', AdminExperienceController::class)->names('admin.experiences');
+        Route::resource('/stories', AdminStoryController::class)->names('admin.stories');
+    });
 });

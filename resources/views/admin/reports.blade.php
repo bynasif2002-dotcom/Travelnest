@@ -254,7 +254,7 @@
                             <tr>
                                 <th>Booking ID</th>
                                 <th>Customer</th>
-                                <th>Package / Agency</th>
+                                <th>Package</th>
                                 <th>Travel Date</th>
                                 <th>Amount</th>
                                 <th>Status</th>
@@ -266,10 +266,7 @@
                                 <tr>
                                     <td><span class="tn-ellipsis" title="{{ $booking->booking_reference }}">{{ $booking->booking_reference }}</span></td>
                                     <td><span class="tn-ellipsis" title="{{ $booking->user?->name ?? 'Guest' }}">{{ $booking->user?->name ?? 'Guest' }}</span></td>
-                                    <td>
-                                        <span class="tn-ellipsis" title="{{ $booking->package?->name ?? $booking->package_name ?? '-' }}">{{ $booking->package?->name ?? $booking->package_name ?? '-' }}</span>
-                                        <div class="text-muted-tn"><span class="tn-ellipsis" title="{{ $booking->package?->agency?->name ?? $booking->agency?->name ?? '-' }}">{{ $booking->package?->agency?->name ?? $booking->agency?->name ?? '-' }}</span></div>
-                                    </td>
+                                    <td><span class="tn-ellipsis" title="{{ $booking->package?->name ?? $booking->package_name ?? '-' }}">{{ $booking->package?->name ?? $booking->package_name ?? '-' }}</span></td>
                                     <td>{{ $booking->travel_date?->format('M d, Y') ?? '-' }}</td>
                                     <td>{{ number_format($booking->amount, 2) }} BDT</td>
                                     <td>

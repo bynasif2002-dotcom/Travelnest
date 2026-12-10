@@ -57,6 +57,12 @@
             href="{{ route('admin.users', array_merge($roleBase, ['role' => 'customer'])) }}" data-role="customer">
             Customers <span class="pill-count" id="countCustomer">{{ $roleCounts->get('customer', 0) }}</span>
         </a>
+        @foreach (['operations' => 'Operations', 'finance' => 'Finance', 'content_editor' => 'Content Editors'] as $staffRole => $staffLabel)
+            <a class="filter-pill {{ $roleFilter === $staffRole ? 'active' : '' }}"
+                href="{{ route('admin.users', array_merge($roleBase, ['role' => $staffRole])) }}" data-role="{{ $staffRole }}">
+                {{ $staffLabel }} <span class="pill-count">{{ $roleCounts->get($staffRole, 0) }}</span>
+            </a>
+        @endforeach
     </div>
 
     <!-- Users table. -->
@@ -239,6 +245,9 @@
                                     <option value="customer">Customer</option>
                                     <option value="agency">Agency</option>
                                     <option value="admin">Admin</option>
+                                    <option value="operations">Operations</option>
+                                    <option value="finance">Finance</option>
+                                    <option value="content_editor">Content Editor</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
@@ -250,7 +259,7 @@
                                 </select>
                             </div>
                             <div class="col-12">
-                                <label class="tn-form-label" for="userPassword">Password (optional)</label>
+                                <label class="tn-form-label" id="userPasswordLabel" for="userPassword">Password (optional)</label>
                                 <input class="tn-form-control" id="userPassword" name="password" type="password"
                                     placeholder="Leave blank to generate">
                             </div>
@@ -274,9 +283,25 @@
             const form = document.getElementById('userForm');
             const formTitle = document.getElementById('userFormTitle');
             const formMethod = document.getElementById('userFormMethod');
+            const roleSelect = document.getElementById('userRole');
+            const passwordInput = document.getElementById('userPassword');
+            const passwordLabel = document.getElementById('userPasswordLabel');
             const addButtons = document.querySelectorAll('[data-add-user]');
             const detailModalElement = document.getElementById('userDetailModal');
             const detailModal = detailModalElement ? new bootstrap.Modal(detailModalElement) : null;
+
+            const updatePasswordRequirement = () => {
+                const requiresPassword = formMethod.value === 'POST'
+                    && ['admin', 'operations', 'finance', 'content_editor'].includes(roleSelect.value);
+                passwordInput.required = requiresPassword;
+                passwordInput.minLength = requiresPassword ? 12 : 6;
+                passwordLabel.textContent = requiresPassword
+                    ? 'Password (required, at least 12 characters)'
+                    : 'Password (optional)';
+                passwordInput.placeholder = requiresPassword
+                    ? 'Set a strong staff password'
+                    : 'Leave blank to generate';
+            };
 
             const resetForm = () => {
                 form.action = "{{ route('admin.users.store') }}";
@@ -284,6 +309,7 @@
                 form.reset();
                 document.getElementById('userRole').value = 'customer';
                 document.getElementById('userStatus').value = 'active';
+                updatePasswordRequirement();
             };
 
             const setDetailModal = (row) => {
@@ -299,7 +325,16 @@
                     : role === 'agency'
                         ? 'tn-badge tn-badge-secondary'
                         : 'tn-badge tn-badge-muted';
-                roleBadge.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+                const roleLabels = {
+                    admin: 'Admin',
+                    operations: 'Operations',
+                    finance: 'Finance',
+                    content_editor: 'Content Editor',
+                    agency: 'Agency',
+                    customer: 'Customer',
+                    user: 'Customer',
+                };
+                roleBadge.textContent = roleLabels[role] || role;
                 statusBadge.className = status === 'active'
                     ? 'tn-badge tn-badge-success'
                     : status === 'pending'
@@ -336,10 +371,14 @@
                     document.getElementById('userRole').value = row.dataset.role || 'customer';
                     document.getElementById('userStatus').value = row.dataset.status || 'active';
                     document.getElementById('userPassword').value = '';
+                    updatePasswordRequirement();
                     const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('userFormModal'));
                     modal.show();
                 });
             });
+
+            roleSelect.addEventListener('change', updatePasswordRequirement);
+            updatePasswordRequirement();
 
             document.querySelectorAll('[data-action="view"]').forEach((button) => {
                 button.addEventListener('click', (event) => {

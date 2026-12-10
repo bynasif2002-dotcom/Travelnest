@@ -38,7 +38,6 @@
                     <h2>Experience library</h2>
                     <p>Manage titles, images, and publishing status.</p>
                 </div>
-                <i class="fas fa-compass" aria-hidden="true"></i>
             </div>
             <div class="admin-content-table-scroll">
                 <table class="tn-table">

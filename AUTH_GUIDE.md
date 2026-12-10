@@ -70,7 +70,28 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 ```
 
-## 5. Security Practices Implemented
+## 5. Admin Staff Access
+
+The admin portal supports least-privilege staff roles in addition to the full Admin role:
+
+- **Admin:** full access to all admin modules.
+- **Operations:** dashboard, agencies, bookings, packages, hotels, transport, coupons, and notifications.
+- **Finance:** dashboard, payments, reports, and notifications.
+- **Content Editor:** dashboard, homepage content, page heroes, experiences, stories, and notifications.
+
+Admin module access is checked on the server for every route; the sidebar also hides modules the signed-in staff member cannot access. Existing accounts marked as Admin retain full access. Agency portal accounts remain separate.
+
+Admin create, update, and delete actions are recorded in the Admin-only Activity Log. The log excludes passwords, remember tokens, gateway payloads, and agency verification documents.
+
+For an existing installation, initialize the roles and permissions without resetting demo accounts or passwords:
+
+```bash
+php artisan db:seed --class=AdminAccessSeeder
+```
+
+New staff accounts must be assigned a staff role and a password of at least 12 characters. Avoid running the full demo `DatabaseSeeder` against production data.
+
+## 6. Security Practices Implemented
 - **Form Requests:** `StoreUserRequest` and `LoginRequest` validate all incoming parameters to prevent tampering.
 - **Rate Limiting:** Protects `/login` endpoints to prevent brute-force attacks (`RateLimiter`).
 - **Resource Transformation:** The `UserResource` strips sensitive parameters (like passwords) before sending the model over the API.
