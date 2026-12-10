@@ -24,7 +24,9 @@ class SuperAdminAccessTest extends TestCase
     {
         $this->get(route('super-admin.login'))
             ->assertOk()
-            ->assertSee('Super Admin sign in')
+            ->assertSee('Sign in as Super Admin')
+            ->assertSee('Remember me')
+            ->assertSee('Forgot password?')
             ->assertSee(route('super-admin.login.submit'));
     }
 

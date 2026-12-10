@@ -29,6 +29,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SuperAdminAuthController;
 use App\Http\Controllers\SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdminPasswordController;
 
 /*
 |--------------------------------------------------------------------------
@@ -130,6 +131,16 @@ Route::get('/super-admin/login', [SuperAdminAuthController::class, 'showLogin'])
 Route::post('/super-admin/login', [SuperAdminAuthController::class, 'login'])
     ->middleware('throttle:login')
     ->name('super-admin.login.submit');
+Route::get('/super-admin/forgot-password', [SuperAdminPasswordController::class, 'requestForm'])
+    ->name('super-admin.password.request');
+Route::post('/super-admin/forgot-password', [SuperAdminPasswordController::class, 'sendResetLink'])
+    ->middleware('throttle:5,1')
+    ->name('super-admin.password.email');
+Route::get('/super-admin/reset-password/{token}', [SuperAdminPasswordController::class, 'resetForm'])
+    ->name('password.reset');
+Route::post('/super-admin/reset-password', [SuperAdminPasswordController::class, 'reset'])
+    ->middleware('throttle:5,1')
+    ->name('super-admin.password.update');
 Route::post('/super-admin/logout', [SuperAdminAuthController::class, 'logout'])
     ->middleware('auth')
     ->name('super-admin.logout');

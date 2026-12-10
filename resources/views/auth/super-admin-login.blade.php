@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Super Admin Sign In — TravelNest</title>
+    <title>Super Admin Access — TravelNest</title>
     <meta name="description" content="Secure Super Admin access to the TravelNest operations platform.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,6 +66,8 @@
         .super-login-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(231, 131, 50, .14); }
         .super-login-options { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 22px; color: var(--muted); font-size: 13px; }
         .super-login-options label { display: flex; gap: 8px; align-items: center; }
+        .super-login-options a { color: #536a70; text-decoration: none; }
+        .super-login-options a:hover { color: var(--orange); }
         .super-login-submit {
             display: flex; width: 100%; min-height: 50px; justify-content: center; align-items: center; gap: 9px;
             border: 0; border-radius: 10px; background: var(--orange); color: white;
@@ -73,6 +75,7 @@
         }
         .super-login-submit:hover { background: #d97020; }
         .super-login-error { margin: 0 0 18px; padding: 12px 14px; border-radius: 10px; background: #fff0ef; color: #9d332d; font-size: 13px; }
+        .super-login-success { margin: 0 0 18px; padding: 12px 14px; border-radius: 10px; background: #eaf7ef; color: #216b42; font-size: 13px; }
         .super-login-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; font-size: 13px; }
         .super-login-links a { color: #55686e; text-decoration: none; }
         .super-login-links a:hover { color: var(--orange); }
@@ -93,6 +96,7 @@
     </style>
 </head>
 <body>
+    @php($mode = $mode ?? 'login')
     <main class="super-login">
         <section class="super-login-brand">
             <a class="super-login-logo" href="{{ route('home') }}" style="color:inherit;text-decoration:none;">
@@ -109,8 +113,24 @@
 
         <section class="super-login-panel">
             <div class="super-login-card">
-                <h2>Super Admin sign in</h2>
-                <p class="intro">Use your designated Super Admin account to continue.</p>
+                <h2>
+                    @if ($mode === 'forgot')
+                        Forgot password
+                    @elseif ($mode === 'reset')
+                        Choose a new password
+                    @else
+                        Sign in as Super Admin
+                    @endif
+                </h2>
+                <p class="intro">
+                    @if ($mode === 'forgot')
+                        Enter your Super Admin email and we’ll send password reset instructions if the account is eligible.
+                    @elseif ($mode === 'reset')
+                        Set a new password with at least 16 characters.
+                    @else
+                        Use your designated Super Admin account to continue.
+                    @endif
+                </p>
 
                 @if ($errors->any())
                     <div class="super-login-error" role="alert">
@@ -119,38 +139,76 @@
                         @endforeach
                     </div>
                 @endif
+                @if (session('status'))
+                    <div class="super-login-success" role="status">{{ session('status') }}</div>
+                @endif
 
-                <form method="POST" action="{{ route('super-admin.login.submit') }}">
+                @if ($mode === 'forgot')
+                    <form method="POST" action="{{ route('super-admin.password.email') }}">
+                @elseif ($mode === 'reset')
+                    <form method="POST" action="{{ route('super-admin.password.update') }}">
+                @else
+                    <form method="POST" action="{{ route('super-admin.login.submit') }}">
+                @endif
                     @csrf
+                    @if ($mode === 'reset')
+                        <input type="hidden" name="token" value="{{ old('token', $token ?? '') }}">
+                    @endif
+
                     <label class="super-login-label" for="superAdminEmail">Email address</label>
                     <input class="super-login-input" id="superAdminEmail" name="email" type="email"
-                        value="{{ old('email') }}" placeholder="name@company.com" autocomplete="username"
-                        required autofocus>
+                        value="{{ old('email', $email ?? '') }}" placeholder="name@company.com"
+                        autocomplete="username" required autofocus>
 
-                    <label class="super-login-label" for="superAdminPassword">Password</label>
-                    <input class="super-login-input" id="superAdminPassword" name="password" type="password"
-                        placeholder="Enter your password" autocomplete="current-password" required>
+                    @if ($mode === 'reset')
+                        <label class="super-login-label" for="superAdminPassword">New password</label>
+                        <input class="super-login-input" id="superAdminPassword" name="password" type="password"
+                            autocomplete="new-password" minlength="16" required>
 
-                    <div class="super-login-options">
-                        <label for="superAdminRemember">
-                            <input id="superAdminRemember" name="remember" type="checkbox" value="1" @checked(old('remember'))>
-                            Remember this device
-                        </label>
-                    </div>
+                        <label class="super-login-label" for="superAdminPasswordConfirmation">Confirm new password</label>
+                        <input class="super-login-input" id="superAdminPasswordConfirmation"
+                            name="password_confirmation" type="password" autocomplete="new-password" minlength="16" required>
+                    @elseif ($mode === 'login')
+                        <label class="super-login-label" for="superAdminPassword">Password</label>
+                        <input class="super-login-input" id="superAdminPassword" name="password" type="password"
+                            placeholder="Enter your password" autocomplete="current-password" required>
+
+                        <div class="super-login-options">
+                            <label for="superAdminRemember">
+                                <input id="superAdminRemember" name="remember" type="checkbox" value="1" @checked(old('remember'))>
+                                Remember me
+                            </label>
+                            <a href="{{ route('super-admin.password.request') }}">Forgot password?</a>
+                        </div>
+                    @endif
 
                     <button class="super-login-submit" type="submit">
-                        Continue to dashboard <i class="fa-solid fa-arrow-right"></i>
+                        @if ($mode === 'forgot')
+                            Send reset instructions
+                        @elseif ($mode === 'reset')
+                            Update password
+                        @else
+                            Continue to dashboard
+                        @endif
+                        <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </form>
 
-                <div class="super-login-secure">
-                    <i class="fa-solid fa-lock"></i>
-                    <span>Protected sign-in · Access attempts are rate limited.</span>
-                </div>
-                <div class="super-login-links">
-                    <a href="{{ route('home') }}"><i class="fa-solid fa-arrow-left me-1"></i> Return to TravelNest</a>
-                    <a href="{{ route('agency.login') }}">Agency portal</a>
-                </div>
+                @if ($mode === 'login')
+                    <div class="super-login-secure">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Protected sign-in · Access attempts are rate limited.</span>
+                    </div>
+                    <div class="super-login-links">
+                        <a href="{{ route('home') }}"><i class="fa-solid fa-arrow-left me-1"></i> Return to TravelNest</a>
+                        <a href="{{ route('agency.login') }}">Agency portal</a>
+                    </div>
+                @else
+                    <div class="super-login-links">
+                        <a href="{{ route('super-admin.login') }}"><i class="fa-solid fa-arrow-left me-1"></i> Back to sign in</a>
+                        <a href="{{ route('home') }}">Return to TravelNest</a>
+                    </div>
+                @endif
             </div>
         </section>
     </main>

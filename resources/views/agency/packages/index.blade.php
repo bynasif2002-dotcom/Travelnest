@@ -9,7 +9,7 @@
             <h3 style="margin-bottom:0.25rem;">Packages</h3>
             <p class="text-muted-tn" style="margin:0;">Only your approved agency packages appear here.</p>
         </div>
-        <a class="btn-primary-tn" href="{{ route('agency.packages.create') }}"><i class="fas fa-plus me-1"></i> Add Package</a>
+        <a class="btn-primary-tn btn-orange-tn" href="{{ route('agency.packages.create') }}"><i class="fas fa-plus me-1"></i> Add Package</a>
     </div>
 
     @if (session('success'))
