@@ -77,7 +77,7 @@
                                         aria-label="Page hero actions"><i class="fas fa-ellipsis-v"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="{{ route('admin.page-heroes.create') }}">
-                                                <i class="fas fa-plus me-2"></i>Create Page Hero
+                                                <i class="fas fa-plus me-2"></i>Create
                                             </a></li>
                                         <li><button class="dropdown-item" type="button" data-action="view-page-hero">
                                                 <i class="fas fa-eye me-2"></i>Read

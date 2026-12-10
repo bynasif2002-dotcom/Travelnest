@@ -96,7 +96,7 @@
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item"
                                                 href="{{ route('admin.experiences.create') }}"><i
-                                                    class="fas fa-plus me-2"></i>Create Experience</a></li>
+                                                    class="fas fa-plus me-2"></i>Create</a></li>
                                         <li><button class="dropdown-item" type="button"
                                                 data-action="view-experience"><i
                                                     class="fas fa-eye me-2"></i>Read</button></li>

@@ -20,6 +20,20 @@ class AdminRecordManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_export_bookings_as_csv(): void
+    {
+        $this->actingAs(User::factory()->create([
+            'role' => 'admin',
+            'is_admin' => true,
+        ]));
+
+        $this->get(route('admin.bookings.export'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->assertHeader('Content-Disposition', 'attachment; filename="bookings.csv"')
+            ->assertSee('Booking ID');
+    }
+
     public function test_admin_can_create_update_and_delete_coupon(): void
     {
         $this->actingAs(User::factory()->create([

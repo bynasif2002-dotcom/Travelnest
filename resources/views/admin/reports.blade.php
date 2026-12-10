@@ -175,14 +175,11 @@
                         <thead>
                             <tr>
                                 <th>Transaction ID</th>
-                                <th>Booking ID</th>
-                                <th>Customer Name</th>
-                                <th>Agency Name</th>
-                                <th>Package Name</th>
-                                <th>Payment Method</th>
+                                <th>Booking / Package</th>
+                                <th>Customer</th>
                                 <th>Amount</th>
                                 <th>Status</th>
-                                <th>Payment Date</th>
+                                <th>Date</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -194,7 +191,10 @@
                                             {{ $payment->transaction_id ? \Illuminate\Support\Str::substr($payment->transaction_id, -4) : '-' }}
                                         </span>
                                     </td>
-                                    <td><span class="tn-ellipsis" title="{{ $payment->booking?->booking_reference ?? '-' }}">{{ $payment->booking?->booking_reference ?? '-' }}</span></td>
+                                    <td>
+                                        <span class="tn-ellipsis" title="{{ $payment->booking?->booking_reference ?? '-' }}">{{ $payment->booking?->booking_reference ?? '-' }}</span>
+                                        <div class="text-muted-tn"><span class="tn-ellipsis" title="{{ $payment->booking?->package?->name ?? $payment->booking?->package_name ?? '-' }}">{{ $payment->booking?->package?->name ?? $payment->booking?->package_name ?? '-' }}</span></div>
+                                    </td>
                                     <td>
                                         @php
                                             $bookingUser = $payment->booking?->user ?? null;
@@ -214,9 +214,6 @@
                                         @endphp
                                         {{ $showCustomer?->name ?? 'Guest' }}
                                     </td>
-                                    <td><span class="tn-ellipsis" title="{{ $payment->booking?->package?->agency?->name ?? '-' }}">{{ $payment->booking?->package?->agency?->name ?? '-' }}</span></td>
-                                    <td><span class="tn-ellipsis" title="{{ $payment->booking?->package?->name ?? $payment->booking?->package_name ?? '-' }}">{{ $payment->booking?->package?->name ?? $payment->booking?->package_name ?? '-' }}</span></td>
-                                    <td><span class="tn-ellipsis" title="{{ $payment->payment_method ?? '-' }}">{{ $payment->payment_method ?? '-' }}</span></td>
                                     <td>{{ number_format($payment->amount, 2) }} BDT</td>
                                     <td>
                                         @php
@@ -231,12 +228,12 @@
                                         @endphp
                                         <span class="tn-badge tn-badge-{{ $badge }}">{{ ucfirst($status) }}</span>
                                     </td>
-                                    <td>{{ $payment->created_at?->format('M d, Y H:i') }}</td>
-                                    <td><a href="{{ route('admin.payments.show', $payment) }}" class="text-primary-tn">Read</a></td>
+                                    <td>{{ $payment->created_at?->format('M d, Y') }}</td>
+                                    <td><a href="{{ route('admin.payments.show', $payment) }}" class="text-primary-tn">View</a></td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="10">No payments found for this range.</td>
+                                    <td colspan="7">No payments found for this range.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -257,13 +254,10 @@
                             <tr>
                                 <th>Booking ID</th>
                                 <th>Customer</th>
-                                <th>Agency</th>
-                                <th>Package</th>
+                                <th>Package / Agency</th>
                                 <th>Travel Date</th>
-                                <th>Total Amount</th>
-                                <th>Booking Status</th>
-                                <th>Payment Status</th>
-                                <th>Booking Date</th>
+                                <th>Amount</th>
+                                <th>Status</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -272,11 +266,14 @@
                                 <tr>
                                     <td><span class="tn-ellipsis" title="{{ $booking->booking_reference }}">{{ $booking->booking_reference }}</span></td>
                                     <td><span class="tn-ellipsis" title="{{ $booking->user?->name ?? 'Guest' }}">{{ $booking->user?->name ?? 'Guest' }}</span></td>
-                                    <td><span class="tn-ellipsis" title="{{ $booking->package?->agency?->name ?? $booking->agency?->name ?? '-' }}">{{ $booking->package?->agency?->name ?? $booking->agency?->name ?? '-' }}</span></td>
-                                    <td><span class="tn-ellipsis" title="{{ $booking->package?->name ?? $booking->package_name ?? '-' }}">{{ $booking->package?->name ?? $booking->package_name ?? '-' }}</span></td>
+                                    <td>
+                                        <span class="tn-ellipsis" title="{{ $booking->package?->name ?? $booking->package_name ?? '-' }}">{{ $booking->package?->name ?? $booking->package_name ?? '-' }}</span>
+                                        <div class="text-muted-tn"><span class="tn-ellipsis" title="{{ $booking->package?->agency?->name ?? $booking->agency?->name ?? '-' }}">{{ $booking->package?->agency?->name ?? $booking->agency?->name ?? '-' }}</span></div>
+                                    </td>
                                     <td>{{ $booking->travel_date?->format('M d, Y') ?? '-' }}</td>
                                     <td>{{ number_format($booking->amount, 2) }} BDT</td>
                                     <td>
+                                        <div class="d-flex flex-column align-items-start gap-1">
                                         @php
                                             $bstatus = strtolower($booking->status ?? 'pending');
                                             $bbadge = match ($bstatus) {
@@ -288,8 +285,6 @@
                                             };
                                         @endphp
                                         <span class="tn-badge tn-badge-{{ $bbadge }}">{{ ucfirst($bstatus) }}</span>
-                                    </td>
-                                    <td>
                                         @php
                                             $latestPayment = $booking->payments->sortByDesc('created_at')->first();
                                             $pstatus = strtolower($latestPayment?->status ?? 'pending');
@@ -306,13 +301,13 @@
                                         @else
                                             <span class="tn-badge tn-badge-warning">No payment</span>
                                         @endif
+                                        </div>
                                     </td>
-                                    <td>{{ $booking->created_at?->format('M d, Y H:i') }}</td>
-                                    <td><a href="{{ route('admin.bookings.show', $booking) }}" class="text-primary-tn">Read</a></td>
+                                    <td><a href="{{ route('admin.bookings.show', $booking) }}" class="text-primary-tn">View</a></td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="10">No bookings found for this range.</td>
+                                    <td colspan="7">No bookings found for this range.</td>
                                 </tr>
                             @endforelse
                         </tbody>

@@ -104,7 +104,7 @@
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item"
                                                 href="{{ route('admin.transport.create') }}"><i
-                                                    class="fas fa-plus me-2"></i>Create Transport</a></li>
+                                                    class="fas fa-plus me-2"></i>Create</a></li>
                                         <li><button class="dropdown-item" type="button"
                                                 data-action="view-transport"><i
                                                     class="fas fa-eye me-2"></i>Read</button></li>

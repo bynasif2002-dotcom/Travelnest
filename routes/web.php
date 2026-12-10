@@ -145,8 +145,8 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
 
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('admin.bookings');
-    Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('admin.bookings.show');
     Route::get('/bookings/export', [AdminBookingController::class, 'export'])->name('admin.bookings.export');
+    Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('admin.bookings.show');
     Route::put('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('admin.bookings.status');
 
     Route::get('/packages', [AdminPackageController::class, 'index'])->name('admin.packages');

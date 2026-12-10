@@ -115,7 +115,7 @@
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><button class="dropdown-item" type="button" data-add-user
                                                 data-bs-toggle="modal" data-bs-target="#userFormModal"><i
-                                                    class="fas fa-plus me-2"></i>Create User</button></li>
+                                                    class="fas fa-plus me-2"></i>Create</button></li>
                                         <li><a class="dropdown-item" href="#" data-action="view"><i
                                                     class="fas fa-eye me-2"></i>Read</a></li>
                                         <li><a class="dropdown-item" href="#" data-action="edit"><i

@@ -65,7 +65,7 @@
                                         aria-label="Coupon actions"><i class="fas fa-ellipsis-v"></i></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="{{ route('admin.coupons.create') }}">
-                                                <i class="fas fa-plus me-2"></i>Create Coupon
+                                                <i class="fas fa-plus me-2"></i>Create
                                             </a></li>
                                         <li><button class="dropdown-item" type="button" data-action="view-coupon">
                                                 <i class="fas fa-eye me-2"></i>Read

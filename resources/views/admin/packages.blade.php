@@ -72,7 +72,7 @@
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     <li><button class="dropdown-item" type="button" data-add-package
                                             data-bs-toggle="modal" data-bs-target="#packageFormModal"><i
-                                                class="fas fa-plus me-2"></i>Create Package</button></li>
+                                                class="fas fa-plus me-2"></i>Create</button></li>
                                     <li><button class="dropdown-item" type="button" data-action="view"><i
                                                 class="fas fa-eye me-2"></i>Read</button></li>
                                     <li><button class="dropdown-item" type="button" data-action="edit"><i
