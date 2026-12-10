@@ -16,6 +16,10 @@ class Authenticate extends Middleware
             return null;
         }
 
+        if ($request->is('super-admin*')) {
+            return route('super-admin.login');
+        }
+
         // Send agency traffic to the agency login screen.
         if ($request->is('agency*')) {
             return route('agency.login');

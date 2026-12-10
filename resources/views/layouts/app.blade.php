@@ -58,8 +58,11 @@
                 @auth
                     @php
                         $user = auth()->user();
-                        $isAdmin = $user && (($user->role ?? null) === 'admin' || ($user->is_admin ?? false));
-                        $dashboardUrl = $isAdmin ? route('admin.dashboard') : url('/');
+                        $isAdmin = $user && $user->isAdminPanelUser();
+                        $dashboardUrl = $user?->isSuperAdmin()
+                            ? route('super-admin.dashboard')
+                            : ($isAdmin ? route('admin.dashboard') : url('/'));
+                        $logoutRoute = $user?->isSuperAdmin() ? route('super-admin.logout') : route('logout');
                     @endphp
                     <div class="nav-user" data-user-menu>
                         <button class="user-trigger" type="button" data-user-toggle>
@@ -68,7 +71,7 @@
                         </button>
                         <div class="user-dropdown">
                             <a href="{{ $dashboardUrl }}">Dashboard</a>
-                            <form method="POST" action="{{ route('logout') }}">
+                            <form method="POST" action="{{ $logoutRoute }}">
                                 @csrf
                                 <button type="submit">Logout</button>
                             </form>

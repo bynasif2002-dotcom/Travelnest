@@ -10,11 +10,15 @@ class AdminMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user()?->isAdminPanelUser()) {
+        $user = $request->user();
+
+        if (!$user?->isAdminPanelUser()) {
             return redirect('/')
                 ->withErrors(['login' => 'You do not have access to the admin dashboard.'])
                 ->with('show_login', true);
         }
+
+        abort_if($user->isSuperAdmin() && $user->status !== 'active', 403);
 
         return $next($request);
     }

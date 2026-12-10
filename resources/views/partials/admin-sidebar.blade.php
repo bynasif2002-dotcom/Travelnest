@@ -1,3 +1,6 @@
+@php($adminUser = auth()->user())
+@php($adminInitials = collect(explode(' ', trim($adminUser->name)))->map(fn ($part) => strtoupper(substr($part, 0, 1)))->take(2)->implode(''))
+
 <!-- Sidebar -->
 <aside class="admin-sidebar" id="adminSidebar">
     <!-- Brand -->
@@ -7,13 +10,12 @@
         </div>
         <div>
             <div class="sidebar-brand-text">TravelNest</div>
-            <div class="sidebar-brand-subtitle">ADMIN PANEL</div>
+            <div class="sidebar-brand-subtitle">{{ $adminUser->isSuperAdmin() ? 'SUPER ADMIN' : 'ADMIN PANEL' }}</div>
         </div>
     </div>
 
     <!-- Navigation -->
     <nav class="sidebar-nav">
-        @php($adminUser = auth()->user())
         <!-- MAIN -->
         <div class="nav-group-label">MAIN</div>
         @if ($adminUser->hasAdminPermission('admin.dashboard.view'))
@@ -119,12 +121,12 @@
 
     <!-- User Section -->
     <div class="sidebar-user-section">
-        <div class="sidebar-user-avatar">AD</div>
+        <div class="sidebar-user-avatar">{{ $adminInitials }}</div>
         <div class="sidebar-user-info">
-            <div class="sidebar-user-name">Admin</div>
-            <div class="sidebar-user-email">admin@travelnest.com</div>
+            <div class="sidebar-user-name">{{ $adminUser->name }}</div>
+            <div class="sidebar-user-email">{{ $adminUser->email }}</div>
         </div>
-        <form method="POST" action="{{ route('logout') }}">
+        <form method="POST" action="{{ $adminUser->isSuperAdmin() ? route('super-admin.logout') : route('logout') }}">
             @csrf
             <button class="sidebar-logout-btn" title="Logout" aria-label="Logout" type="submit">
                 <i class="fas fa-sign-out-alt"></i>

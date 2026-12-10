@@ -27,6 +27,8 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SuperAdminAuthController;
+use App\Http\Controllers\SuperAdminDashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -121,6 +123,23 @@ Route::post('/payment/ipn', [PaymentController::class, 'ipn'])->name('payment.ip
 Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])->name('admin.login');
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
     ->middleware('throttle:login');
+
+// Dedicated Super Admin access.
+Route::get('/super-admin/login', [SuperAdminAuthController::class, 'showLogin'])
+    ->name('super-admin.login');
+Route::post('/super-admin/login', [SuperAdminAuthController::class, 'login'])
+    ->middleware('throttle:login')
+    ->name('super-admin.login.submit');
+Route::post('/super-admin/logout', [SuperAdminAuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('super-admin.logout');
+Route::prefix('super-admin')->middleware(['auth', 'super.admin'])->group(function () {
+    Route::get('/', function () {
+        return redirect()->route('super-admin.dashboard');
+    });
+    Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])
+        ->name('super-admin.dashboard');
+});
 
 // Admin Panel
 Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {

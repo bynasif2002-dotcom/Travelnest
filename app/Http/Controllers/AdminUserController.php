@@ -6,11 +6,13 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
     private const ADMIN_ROLE_MAP = [
         'admin' => 'Admin',
+        'super_admin' => 'Super Admin',
         'operations' => 'Operations',
         'finance' => 'Finance',
         'content_editor' => 'Content Editor',
@@ -54,6 +56,7 @@ class AdminUserController extends Controller
             'statusFilter' => $status ?: 'all',
             'roleCounts' => $roleCounts,
             'totalCount' => $totalCount,
+            'canManageSuperAdmins' => $request->user()->isSuperAdmin(),
         ]);
     }
 
@@ -107,15 +110,18 @@ class AdminUserController extends Controller
 
     public function store(Request $request)
     {
-        $staffRole = in_array($request->input('role'), array_keys(self::ADMIN_ROLE_MAP), true);
+        $role = $request->input('role');
+        $staffRole = in_array($role, array_keys(self::ADMIN_ROLE_MAP), true);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'in:admin,operations,finance,content_editor,agency,customer,user'],
+            'role' => ['required', Rule::in($this->assignableRoles($request))],
             'status' => ['required', 'in:active,pending,suspended'],
-            'password' => $staffRole
-                ? ['required', 'string', 'min:12']
-                : ['nullable', 'string', 'min:6'],
+            'password' => $role === 'super_admin'
+                ? ['required', 'string', 'min:16']
+                : ($staffRole
+                    ? ['required', 'string', 'min:12']
+                    : ['nullable', 'string', 'min:6']),
         ]);
 
         $role = $data['role'] === 'user' ? 'customer' : $data['role'];
@@ -127,7 +133,7 @@ class AdminUserController extends Controller
             'email' => $data['email'],
             'role' => $role,
             'status' => $data['status'],
-            'is_admin' => $role === 'admin',
+            'is_admin' => in_array($role, ['admin', 'super_admin'], true),
             'password' => Hash::make($password),
         ]);
 
@@ -138,22 +144,31 @@ class AdminUserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        abort_if($user->isSuperAdmin() && !$request->user()->isSuperAdmin(), 403);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'role' => ['required', 'in:admin,operations,finance,content_editor,agency,customer,user'],
+            'role' => ['required', Rule::in($this->assignableRoles($request))],
             'status' => ['required', 'in:active,pending,suspended'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => $request->input('role') === 'super_admin'
+                ? ['nullable', 'string', 'min:16']
+                : ['nullable', 'string', 'min:6'],
         ]);
 
         $role = $data['role'] === 'user' ? 'customer' : $data['role'];
+
+        if ($user->id === $request->user()->id && ($role !== $user->role || $data['status'] !== 'active')) {
+            return back()->withErrors(['role' => 'You cannot remove your own admin access or suspend your own account.'])
+                ->withInput();
+        }
 
         $payload = [
             'name' => $data['name'],
             'email' => $data['email'],
             'role' => $role,
             'status' => $data['status'],
-            'is_admin' => $role === 'admin',
+            'is_admin' => in_array($role, ['admin', 'super_admin'], true),
         ];
 
         if (!empty($data['password'])) {
@@ -168,6 +183,9 @@ class AdminUserController extends Controller
 
     public function destroy(User $user)
     {
+        abort_if($user->isSuperAdmin() && !auth()->user()->isSuperAdmin(), 403);
+        abort_if($user->id === auth()->id(), 403, 'You cannot delete your own account.');
+
         $user->delete();
 
         return redirect()->route('admin.users')->with('success', 'User deleted.');
@@ -185,5 +203,16 @@ class AdminUserController extends Controller
                 $user->removeRole($adminRole);
             }
         }
+    }
+
+    private function assignableRoles(Request $request): array
+    {
+        $roles = ['admin', 'operations', 'finance', 'content_editor', 'agency', 'customer', 'user'];
+
+        if ($request->user()->isSuperAdmin()) {
+            $roles[] = 'super_admin';
+        }
+
+        return $roles;
     }
 }

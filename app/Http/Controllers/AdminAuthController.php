@@ -33,6 +33,10 @@ class AdminAuthController extends Controller
             $request->session()->regenerate();
 
             $user = $request->user();
+            if ($user?->isSuperAdmin()) {
+                return redirect()->route('super-admin.dashboard');
+            }
+
             $isAdmin = $user?->isAdminPanelUser() ?? false;
 
             if ($isAdmin) {

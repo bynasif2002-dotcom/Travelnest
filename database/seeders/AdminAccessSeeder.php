@@ -29,12 +29,13 @@ class AdminAccessSeeder extends Seeder
             return [$name => Permission::findOrCreate($name, 'web')];
         });
 
-        foreach (['Admin', 'Service Provider', 'Customer', 'Technician'] as $name) {
+        foreach (['Admin', 'Super Admin', 'Service Provider', 'Customer', 'Technician'] as $name) {
             Role::findOrCreate($name, 'web');
         }
 
         $rolePermissions = [
             'Admin' => $permissions->keys()->all(),
+            'Super Admin' => $permissions->keys()->all(),
             'Operations' => [
                 'admin.dashboard.view',
                 'admin.agencies.manage',

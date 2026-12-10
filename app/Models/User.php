@@ -16,6 +16,7 @@ class User extends Authenticatable
 
     private const ADMIN_ROLE_MAP = [
         'admin' => 'Admin',
+        'super_admin' => 'Super Admin',
         'operations' => 'Operations',
         'finance' => 'Finance',
         'content_editor' => 'Content Editor',
@@ -66,9 +67,16 @@ class User extends Authenticatable
 
     public function isFullAdmin(): bool
     {
-        return $this->hasRole('Admin')
+        return $this->isSuperAdmin()
+            || $this->hasRole('Admin')
             || $this->role === 'admin'
             || $this->is_admin;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'super_admin'
+            || $this->hasRole('Super Admin');
     }
 
     public function isAdminPanelUser(): bool

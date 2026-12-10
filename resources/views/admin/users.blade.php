@@ -104,8 +104,8 @@
                             </td>
                             <td>
                                 <span
-                                    class="tn-badge {{ $user->role === 'admin' ? 'tn-badge-primary' : ($user->role === 'agency' ? 'tn-badge-secondary' : 'tn-badge-muted') }}">
-                                    {{ ucfirst($user->role) }}</span>
+                                    class="tn-badge {{ in_array($user->role, ['admin', 'super_admin'], true) ? 'tn-badge-primary' : ($user->role === 'agency' ? 'tn-badge-secondary' : 'tn-badge-muted') }}">
+                                    {{ $user->role === 'super_admin' ? 'Super Admin' : ucfirst($user->role) }}</span>
                             </td>
                             <td>
                                 <span
@@ -124,35 +124,39 @@
                                                     class="fas fa-plus me-2"></i>Create</button></li>
                                         <li><a class="dropdown-item" href="#" data-action="view"><i
                                                     class="fas fa-eye me-2"></i>Read</a></li>
-                                        <li><a class="dropdown-item" href="#" data-action="edit"><i
-                                                    class="fas fa-user-edit me-2"></i>Update</a></li>
-                                        <li>
-                                            <form method="POST" action="{{ route('admin.users.update', $user) }}">
-                                                @csrf
-                                                @method('PUT')
-                                                <input type="hidden" name="name" value="{{ $user->name }}">
-                                                <input type="hidden" name="email" value="{{ $user->email }}">
-                                                <input type="hidden" name="role" value="{{ $user->role }}">
-                                                <input type="hidden" name="status"
-                                                    value="{{ $user->status === 'active' ? 'suspended' : 'active' }}">
-                                                <button class="dropdown-item" type="submit">
-                                                    <i class="fas fa-ban me-2"></i>
-                                                    {{ $user->status === 'active' ? 'Suspend' : 'Activate' }}
-                                                </button>
-                                            </form>
-                                        </li>
-                                        <li>
-                                            <hr class="dropdown-divider">
-                                        </li>
-                                        <li>
-                                            <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                                                onsubmit="return confirm('Delete this user?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="dropdown-item text-danger" type="submit"><i
-                                                        class="fas fa-trash me-2"></i>Delete</button>
-                                            </form>
-                                        </li>
+                                        @if ($user->role !== 'super_admin' || $canManageSuperAdmins)
+                                            <li><a class="dropdown-item" href="#" data-action="edit"><i
+                                                        class="fas fa-user-edit me-2"></i>Update</a></li>
+                                            @if ($user->id !== auth()->id())
+                                                <li>
+                                                    <form method="POST" action="{{ route('admin.users.update', $user) }}">
+                                                        @csrf
+                                                        @method('PUT')
+                                                        <input type="hidden" name="name" value="{{ $user->name }}">
+                                                        <input type="hidden" name="email" value="{{ $user->email }}">
+                                                        <input type="hidden" name="role" value="{{ $user->role }}">
+                                                        <input type="hidden" name="status"
+                                                            value="{{ $user->status === 'active' ? 'suspended' : 'active' }}">
+                                                        <button class="dropdown-item" type="submit">
+                                                            <i class="fas fa-ban me-2"></i>
+                                                            {{ $user->status === 'active' ? 'Suspend' : 'Activate' }}
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                <li>
+                                                    <hr class="dropdown-divider">
+                                                </li>
+                                                <li>
+                                                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
+                                                        onsubmit="return confirm('Delete this user?');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button class="dropdown-item text-danger" type="submit"><i
+                                                                class="fas fa-trash me-2"></i>Delete</button>
+                                                    </form>
+                                                </li>
+                                            @endif
+                                        @endif
                                     </ul>
                                 </div>
                             </td>
@@ -248,6 +252,9 @@
                                     <option value="operations">Operations</option>
                                     <option value="finance">Finance</option>
                                     <option value="content_editor">Content Editor</option>
+                                    @if ($canManageSuperAdmins)
+                                        <option value="super_admin">Super Admin</option>
+                                    @endif
                                 </select>
                             </div>
                             <div class="col-md-6">
@@ -291,12 +298,13 @@
             const detailModal = detailModalElement ? new bootstrap.Modal(detailModalElement) : null;
 
             const updatePasswordRequirement = () => {
+                const isSuperAdminRole = roleSelect.value === 'super_admin';
                 const requiresPassword = formMethod.value === 'POST'
-                    && ['admin', 'operations', 'finance', 'content_editor'].includes(roleSelect.value);
+                    && (isSuperAdminRole || ['admin', 'operations', 'finance', 'content_editor'].includes(roleSelect.value));
                 passwordInput.required = requiresPassword;
-                passwordInput.minLength = requiresPassword ? 12 : 6;
+                passwordInput.minLength = isSuperAdminRole ? 16 : (requiresPassword ? 12 : 6);
                 passwordLabel.textContent = requiresPassword
-                    ? 'Password (required, at least 12 characters)'
+                    ? `Password (required, at least ${isSuperAdminRole ? 16 : 12} characters)`
                     : 'Password (optional)';
                 passwordInput.placeholder = requiresPassword
                     ? 'Set a strong staff password'
@@ -320,13 +328,14 @@
                 const statusBadge = detailModalElement.querySelector('#userDetailStatus');
                 const role = row.dataset.role || 'customer';
                 const status = row.dataset.status || 'active';
-                roleBadge.className = role === 'admin'
+                roleBadge.className = ['admin', 'super_admin'].includes(role)
                     ? 'tn-badge tn-badge-primary'
                     : role === 'agency'
                         ? 'tn-badge tn-badge-secondary'
                         : 'tn-badge tn-badge-muted';
                 const roleLabels = {
                     admin: 'Admin',
+                    super_admin: 'Super Admin',
                     operations: 'Operations',
                     finance: 'Finance',
                     content_editor: 'Content Editor',

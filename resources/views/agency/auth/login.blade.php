@@ -14,6 +14,14 @@
                 <p>Manage your listings and bookings in one place.</p>
             </div>
 
+            @if ($errors->any())
+                <div class="modal-alert" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
             @if ($errors->getBag('agency_login')->has('login'))
                 <div class="modal-alert">
                     {{ $errors->getBag('agency_login')->first('login') }}

@@ -58,6 +58,7 @@ class Kernel extends HttpKernel
         'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
         'admin' => \App\Http\Middleware\AdminMiddleware::class,
         'admin.permission' => \App\Http\Middleware\AdminPermissionMiddleware::class,
+        'super.admin' => \App\Http\Middleware\SuperAdminMiddleware::class,
         'agency.approved' => \App\Http\Middleware\EnsureAgencyApproved::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
