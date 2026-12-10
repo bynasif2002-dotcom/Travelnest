@@ -167,7 +167,7 @@
             </div>
 
             <div class="d-flex gap-2">
-                <button class="btn-primary-tn" type="submit">Save Settings</button>
+                <button class="btn-primary-tn btn-orange-tn" type="submit">Save Settings</button>
             </div>
         </form>
     </div>
