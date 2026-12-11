@@ -191,11 +191,16 @@ class AgencyPortalTest extends TestCase
 
         $package = Package::query()->where('name', 'Photo Tour')->firstOrFail();
         $originalImage = $package->image_url;
-        Storage::disk('public')->assertExists($originalImage);
+        $this->assertNotEmpty($originalImage, 'Package image_url should not be empty');
+        $this->assertTrue(Storage::disk('public')->exists($originalImage));
+
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+
         $this->get(route('agency.packages.edit', $package->id))
             ->assertOk()
             ->assertSee('Current Package Photo')
-            ->assertSee(Storage::disk('public')->url($originalImage), false);
+            ->assertSee($publicDisk->url($originalImage), false);
 
         $this->put(route('agency.packages.update', $package->id), $packageData + [
             'image' => UploadedFile::fake()->createWithContent('replacement.png', $imageContents),
@@ -203,8 +208,8 @@ class AgencyPortalTest extends TestCase
 
         $package->refresh();
         $this->assertNotSame($originalImage, $package->image_url);
-        Storage::disk('public')->assertMissing($originalImage);
-        Storage::disk('public')->assertExists($package->image_url);
+        $this->assertFalse(Storage::disk('public')->exists($originalImage));
+        $this->assertTrue(Storage::disk('public')->exists($package->image_url));
     }
 
     public function test_blocked_or_sold_out_date_rejects_booking(): void
