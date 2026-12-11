@@ -31,6 +31,20 @@ class ShurjoPayService
         return $this->toArray($response);
     }
 
+    public function refundPayment(array $payload): ?array
+    {
+        $refundUrl = config('services.shurjopay.refund_url');
+        if (!$refundUrl) {
+            throw new \RuntimeException('SHURJOPAY_REFUND_URL is not configured.');
+        }
+
+        $response = Http::asForm()
+            ->timeout(30)
+            ->post($refundUrl, $payload);
+
+        return $this->toArray($response);
+    }
+
     private function baseUrl(): string
     {
         return config('services.shurjopay.sandbox', true)

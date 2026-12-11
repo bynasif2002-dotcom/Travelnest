@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Coupon;
+use App\Models\Package;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +23,10 @@ class AdminCouponController extends Controller
 
     public function create()
     {
-        return view('admin.coupons.create', ['coupon' => new Coupon()]);
+        return view('admin.coupons.create', [
+            'coupon' => new Coupon(),
+            'packages' => Package::orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request)
@@ -38,7 +42,10 @@ class AdminCouponController extends Controller
 
     public function edit(Coupon $coupon)
     {
-        return view('admin.coupons.edit', compact('coupon'));
+        return view('admin.coupons.edit', [
+            'coupon' => $coupon,
+            'packages' => Package::orderBy('name')->get(),
+        ]);
     }
 
     public function update(Request $request, Coupon $coupon)
@@ -67,6 +74,11 @@ class AdminCouponController extends Controller
             'value' => ['required', 'numeric', 'gt:0'],
             'active' => ['nullable', 'boolean'],
             'expires_at' => ['nullable', 'date'],
+            'minimum_amount' => ['nullable', 'numeric', 'min:0'],
+            'usage_limit' => ['nullable', 'integer', 'min:1'],
+            'per_user_limit' => ['nullable', 'integer', 'min:1'],
+            'package_ids' => ['nullable', 'array'],
+            'package_ids.*' => ['integer', 'exists:packages,id'],
         ]);
         $data['code'] = strtoupper(trim($data['code']));
 
@@ -90,6 +102,8 @@ class AdminCouponController extends Controller
         }
 
         $data['active'] = $request->boolean('active');
+        $data['minimum_amount'] = (float) ($data['minimum_amount'] ?? 0);
+        $data['package_ids'] = !empty($data['package_ids']) ? array_values($data['package_ids']) : null;
 
         return $data;
     }

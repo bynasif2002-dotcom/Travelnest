@@ -14,8 +14,10 @@ class AdminPaymentController extends Controller
 
         $payments = Payment::with(['user', 'booking', 'logs'])
             ->when($status, function ($query) use ($status) {
-                if (in_array($status, ['success', 'paid'], true)) {
-                    $query->whereIn('status', ['success', 'paid']);
+                if ($status === 'success') {
+                    $query->where('status', 'paid');
+                } elseif ($status === 'paid') {
+                    $query->where('status', 'paid');
                 } else {
                     $query->where('status', $status);
                 }
@@ -39,10 +41,10 @@ class AdminPaymentController extends Controller
 
         $paymentStats = [
             'total' => Payment::count(),
-            'successful' => Payment::whereIn('status', ['success', 'paid'])->count(),
+            'successful' => Payment::where('status', 'paid')->count(),
             'pending' => Payment::where('status', 'pending')->count(),
             'failed' => Payment::where('status', 'failed')->count(),
-            'revenue' => Payment::whereIn('status', ['success', 'paid'])->sum('amount'),
+            'revenue' => Payment::where('status', 'paid')->sum('amount'),
         ];
 
         return view('admin.payments', compact('payments', 'paymentStats', 'search'));

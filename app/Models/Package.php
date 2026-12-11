@@ -44,4 +44,14 @@ class Package extends Model
     {
         return $this->hasMany(Booking::class);
     }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(PackageReview::class);
+    }
+
+    public function availabilities(): HasMany
+    {
+        return $this->hasMany(PackageAvailability::class);
+    }
 }

@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Agency;
 use App\Models\Booking;
+use App\Models\Package;
+use App\Models\PackageAvailability;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -42,6 +45,159 @@ class AgencyPortalTest extends TestCase
             ->assertSee('Your agency performance')
             ->assertSee('AGENCY-BOOKING-1')
             ->assertDontSee('PRIVATE-OTHER-BOOKING');
+    }
+
+    public function test_agency_can_confirm_and_complete_its_own_booking(): void
+    {
+        $agency = $this->createAgency('Coastal Journeys');
+        $customer = User::factory()->create();
+        $booking = Booking::factory()->for($customer)->create([
+            'agency_id' => $agency->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($agency, 'agency')
+            ->put(route('agency.bookings.status', $booking), ['status' => 'confirmed'])
+            ->assertRedirect(route('agency.dashboard'))
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'confirmed']);
+
+        $this->put(route('agency.bookings.status', $booking), ['status' => 'completed'])
+            ->assertRedirect(route('agency.dashboard'));
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'completed']);
+    }
+
+    public function test_agency_cannot_change_another_agency_booking(): void
+    {
+        $agency = $this->createAgency('Coastal Journeys');
+        $otherAgency = $this->createAgency('Mountain Routes');
+        $customer = User::factory()->create();
+        $booking = Booking::factory()->for($customer)->create([
+            'agency_id' => $otherAgency->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($agency, 'agency')
+            ->put(route('agency.bookings.status', $booking), ['status' => 'confirmed'])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'pending']);
+    }
+
+    public function test_agency_cannot_skip_invalid_booking_status_transition(): void
+    {
+        $agency = $this->createAgency('Coastal Journeys');
+        $customer = User::factory()->create();
+        $booking = Booking::factory()->for($customer)->create([
+            'agency_id' => $agency->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($agency, 'agency')
+            ->from(route('agency.dashboard'))
+            ->put(route('agency.bookings.status', $booking), ['status' => 'completed'])
+            ->assertRedirect(route('agency.dashboard'))
+            ->assertSessionHasErrors('status');
+
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'pending']);
+    }
+
+    public function test_agency_can_view_paid_earnings_and_package_totals(): void
+    {
+        $agency = $this->createAgency('Coastal Journeys');
+        $customer = User::factory()->create();
+        $booking = Booking::factory()->for($customer)->create([
+            'agency_id' => $agency->id,
+            'package_name' => 'Coxs Bazar Escape',
+            'status' => 'confirmed',
+        ]);
+        Payment::query()->create([
+            'user_id' => $customer->id,
+            'booking_id' => $booking->id,
+            'amount' => 5000,
+            'currency' => 'BDT',
+            'payment_method' => 'card',
+            'transaction_id' => 'EARNINGS-TXN-1',
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($agency, 'agency')
+            ->get(route('agency.earnings'))
+            ->assertOk()
+            ->assertSee('Gross paid earnings')
+            ->assertSee('5,000.00')
+            ->assertSee('Coxs Bazar Escape');
+    }
+
+    public function test_agency_can_block_a_package_travel_date(): void
+    {
+        $agency = $this->createAgency('Calendar Agency');
+        $package = Package::query()->create([
+            'agency_id' => $agency->id,
+            'name' => 'Calendar Tour',
+            'category' => 'Tour',
+            'price' => 3000,
+            'duration' => '2 days',
+            'location' => 'Sylhet',
+            'capacity' => 10,
+            'booked' => 0,
+            'status' => 'active',
+        ]);
+        $blockedDate = now()->addDays(15)->format('Y-m-d');
+
+        $this->actingAs($agency, 'agency')
+            ->post(route('agency.availability.store'), [
+                'package_id' => $package->id,
+                'date' => $blockedDate,
+                'capacity' => 10,
+                'is_blocked' => 1,
+            ])
+            ->assertRedirect(route('agency.availability', ['package' => $package->id]));
+
+        $availability = PackageAvailability::query()
+            ->where('package_id', $package->id)
+            ->firstOrFail();
+        $this->assertSame($blockedDate, $availability->date->format('Y-m-d'));
+        $this->assertTrue($availability->is_blocked);
+    }
+
+    public function test_blocked_or_sold_out_date_rejects_booking(): void
+    {
+        $agency = $this->createAgency('Calendar Booking Agency');
+        $package = Package::query()->create([
+            'agency_id' => $agency->id,
+            'name' => 'Date Limited Tour',
+            'category' => 'Tour',
+            'price' => 2500,
+            'duration' => '1 day',
+            'location' => 'Dhaka',
+            'capacity' => 10,
+            'booked' => 0,
+            'status' => 'active',
+        ]);
+        $travelDate = now()->addDays(20)->format('Y-m-d');
+        PackageAvailability::query()->create([
+            'package_id' => $package->id,
+            'date' => $travelDate,
+            'capacity' => 1,
+            'booked' => 1,
+            'is_blocked' => false,
+        ]);
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)
+            ->from(route('packages'))
+            ->post(route('bookings.from-package'), [
+                'package_id' => $package->id,
+                'package_name' => $package->name,
+                'amount' => $package->price,
+                'travel_date' => $travelDate,
+            ])
+            ->assertRedirect(route('packages'))
+            ->assertSessionHasErrors('travel_date');
+
+        $this->assertDatabaseCount('bookings', 0);
     }
 
     private function createAgency(string $name): Agency

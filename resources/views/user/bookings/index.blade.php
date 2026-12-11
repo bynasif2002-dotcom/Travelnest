@@ -97,6 +97,53 @@
                                         </div>
                                     </div>
 
+                                    @if (in_array($booking->status, ['pending', 'confirmed'], true))
+                                        @if (session('travel_date_success'))
+                                            <div class="alert alert-success py-2">{{ session('travel_date_success') }}</div>
+                                        @endif
+                                        <details class="mb-3 pb-3 border-bottom">
+                                            <summary class="btn btn-sm btn-outline-primary w-100">Change Travel Date</summary>
+                                            <form method="POST" action="{{ route('bookings.travel-date', $booking) }}"
+                                                class="mt-2">
+                                                @csrf
+                                                @method('PUT')
+                                                <label class="form-label small">New travel date</label>
+                                                <input type="date" name="travel_date" class="form-control form-control-sm"
+                                                    min="{{ now()->format('Y-m-d') }}"
+                                                    value="{{ $booking->travel_date?->format('Y-m-d') }}" required>
+                                                <button type="submit" class="btn btn-sm btn-primary w-100 mt-2">
+                                                    Save New Date
+                                                </button>
+                                            </form>
+                                        </details>
+                                    @endif
+
+                                    @if ($booking->modifications->isNotEmpty())
+                                        <div class="mb-3 pb-3 border-bottom">
+                                            <small class="text-muted">Recent changes</small>
+                                            @foreach ($booking->modifications->take(3) as $modification)
+                                                <p class="mb-1">
+                                                    {{ ucwords(str_replace('_', ' ', $modification->action)) }}
+                                                    <span class="text-muted">
+                                                        · {{ $modification->created_at?->format('d M Y H:i') }}
+                                                    </span>
+                                                </p>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    @if (!empty($booking->travellers))
+                                        <div class="mb-3 pb-3 border-bottom">
+                                            <small class="text-muted">Travellers</small>
+                                            @foreach ($booking->travellers as $traveller)
+                                                <p class="mb-1">
+                                                    {{ $traveller['full_name'] }}
+                                                    <span class="text-muted">· {{ $traveller['age'] }} · {{ ucfirst($traveller['gender']) }}</span>
+                                                </p>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
                                     {{-- Amount Information --}}
                                     <div class="mb-3 pb-3 border-bottom">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -112,12 +159,29 @@
                                             </small>
                                         @endif
                                     </div>
+
+                                    @if ($booking->status === 'cancelled')
+                                        <div class="mb-3 pb-3 border-bottom">
+                                            <small class="text-muted">Cancellation</small>
+                                            @if ($booking->cancellation_reason)
+                                                <p class="mb-1">{{ $booking->cancellation_reason }}</p>
+                                            @endif
+                                            @if ($booking->refund_status)
+                                                <span class="badge bg-info">
+                                                    Refund {{ ucfirst($booking->refund_status) }}
+                                                    @if ($booking->refund_amount)
+                                                        · {{ number_format($booking->refund_amount, 2) }} BDT
+                                                    @endif
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endif
                                 </div>
 
                                 {{-- Card Footer with Actions --}}
                                 <div class="card-footer bg-light">
                                     <div class="d-grid gap-2">
-                                        @if ($payment && in_array($payment->status, ['paid', 'success'], true))
+                                        @if ($payment && $payment->isPaid())
                                             {{-- If payment is completed, show payment details link --}}
                                             <a href="{{ route('payment.show', $payment->id) }}" class="btn btn-sm btn-primary">
                                                 <i class="fas fa-receipt me-1"></i>View Payment Details
@@ -127,6 +191,26 @@
                                             <a href="{{ route('payment.checkout', $booking->id) }}" class="btn btn-sm btn-success">
                                                 <i class="fas fa-credit-card me-1"></i>Process Payment
                                             </a>
+                                        @endif
+
+                                        @if (in_array($booking->status, ['pending', 'confirmed'], true))
+                                            <details>
+                                                <summary class="btn btn-sm btn-outline-danger w-100">
+                                                    Cancel Booking
+                                                </summary>
+                                                <form method="POST" action="{{ route('bookings.cancel', $booking) }}"
+                                                    class="mt-2 text-start">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <label class="form-label small">Cancellation reason</label>
+                                                    <textarea name="cancellation_reason" class="form-control form-control-sm"
+                                                        rows="2" minlength="5" maxlength="500" required
+                                                        placeholder="Why are you cancelling?"></textarea>
+                                                    <button type="submit" class="btn btn-sm btn-danger w-100 mt-2">
+                                                        Confirm Cancellation
+                                                    </button>
+                                                </form>
+                                            </details>
                                         @endif
                                     </div>
                                 </div>

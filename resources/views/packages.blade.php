@@ -68,6 +68,36 @@
                                 <div class="dest-price">{{ $package->duration }} · <strong>{{ number_format($package->price, 0) }}</strong></div>
                                 <div class="dest-price" style="font-size:0.85rem;">Agency: {{ $package->agency?->name ?? 'TravelNest' }}</div>
                             </div>
+                            @php
+                                $averageRating = $package->reviews->avg('rating');
+                            @endphp
+                            @if ($package->reviews->isNotEmpty())
+                                <div class="dest-price" style="font-size:0.9rem;">
+                                    <i class="fa-solid fa-star" style="color:#f59e0b;"></i>
+                                    {{ number_format($averageRating, 1) }} / 5
+                                    ({{ $package->reviews->count() }} review{{ $package->reviews->count() === 1 ? '' : 's' }})
+                                </div>
+                            @endif
+                            @auth
+                                <details style="margin-top:0.75rem;">
+                                    <summary class="btn-outline-tn">Write a review</summary>
+                                    <form method="POST" action="{{ route('packages.reviews.store', $package) }}"
+                                        class="d-flex flex-column gap-2 mt-2">
+                                        @csrf
+                                        <input type="text" name="title" class="package-input" maxlength="150"
+                                            placeholder="Review title (optional)">
+                                        <select name="rating" class="package-input" required>
+                                            <option value="">Rating</option>
+                                            @for ($rating = 5; $rating >= 1; $rating--)
+                                                <option value="{{ $rating }}">{{ $rating }} star{{ $rating === 1 ? '' : 's' }}</option>
+                                            @endfor
+                                        </select>
+                                        <textarea name="comment" class="package-input" rows="3" minlength="10"
+                                            maxlength="2000" required placeholder="Share your experience"></textarea>
+                                        <button type="submit" class="btn-primary">Submit review</button>
+                                    </form>
+                                </details>
+                            @endauth
                             @auth
                                 <form method="POST" action="{{ route('bookings.from-package') }}" class="package-booking-form">
                                     @csrf

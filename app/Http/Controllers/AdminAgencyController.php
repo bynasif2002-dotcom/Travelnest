@@ -161,6 +161,8 @@ class AdminAgencyController extends Controller
             'approved_at' => now(),
             'rejected_at' => null,
         ]);
+        app(\App\Services\AdminNotificationService::class)
+            ->agencyApproved($agency->name);
 
         return redirect()->route('admin.agencies')->with('success', 'Agency approved.');
     }
@@ -172,6 +174,8 @@ class AdminAgencyController extends Controller
             'status' => 'rejected',
             'rejected_at' => now(),
         ]);
+        app(\App\Services\AdminNotificationService::class)
+            ->agencyRejected($agency->name);
 
         return redirect()->route('admin.agencies')->with('success', 'Agency rejected.');
     }

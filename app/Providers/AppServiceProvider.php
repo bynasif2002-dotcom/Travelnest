@@ -66,7 +66,12 @@ class AppServiceProvider extends ServiceProvider
                 ->take(6)
                 ->get();
 
-            $unreadCount = $notifications->where('is_read', false)->count();
+            $unreadCount = AdminNotification::query()
+                ->where(function ($query) use ($userId) {
+                    $query->where('user_id', $userId)->orWhereNull('user_id');
+                })
+                ->where('is_read', false)
+                ->count();
 
             $view->with([
                 'notifications' => $notifications,

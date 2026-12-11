@@ -21,6 +21,95 @@
                 <div class="payment-alert error">{{ $errors->first('payment') }}</div>
             @endif
 
+            @php
+                $travellers = old('travellers', $booking->travellers ?? [
+                    [
+                        'full_name' => '',
+                        'age' => '',
+                        'gender' => '',
+                        'phone' => '',
+                        'passport_no' => '',
+                        'special_requirements' => '',
+                    ],
+                ]);
+            @endphp
+
+            <div class="payment-card mb-4">
+                <h3>Traveller Details</h3>
+                @if (session('travellers_success'))
+                    <div class="payment-alert success">{{ session('travellers_success') }}</div>
+                @endif
+
+                <form method="POST" action="{{ route('bookings.travellers', $booking) }}" id="travellers-form">
+                    @csrf
+                    @method('PUT')
+                    <div id="traveller-list">
+                        @foreach ($travellers as $index => $traveller)
+                            <div class="traveller-entry border rounded p-3 mb-3" data-traveller-entry>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <strong>Traveller {{ $index + 1 }}</strong>
+                                    @if ($index > 0)
+                                        <button type="button" class="btn-outline-tn btn-sm-tn" data-remove-traveller>
+                                            Remove
+                                        </button>
+                                    @endif
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Full name</label>
+                                        <input type="text" class="form-control" name="travellers[{{ $index }}][full_name]"
+                                            value="{{ $traveller['full_name'] ?? '' }}" maxlength="255" required>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">Age</label>
+                                        <input type="number" class="form-control" name="travellers[{{ $index }}][age]"
+                                            value="{{ $traveller['age'] ?? '' }}" min="1" max="120" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Gender</label>
+                                        <select class="form-control" name="travellers[{{ $index }}][gender]" required>
+                                            <option value="">Select</option>
+                                            @foreach (['male' => 'Male', 'female' => 'Female', 'other' => 'Other'] as $value => $label)
+                                                <option value="{{ $value }}"
+                                                    @selected(($traveller['gender'] ?? '') === $value)>
+                                                    {{ $label }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Phone</label>
+                                        <input type="text" class="form-control" name="travellers[{{ $index }}][phone]"
+                                            value="{{ $traveller['phone'] ?? '' }}" maxlength="30">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Passport/National ID</label>
+                                        <input type="text" class="form-control" name="travellers[{{ $index }}][passport_no]"
+                                            value="{{ $traveller['passport_no'] ?? '' }}" maxlength="100">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Special requirements</label>
+                                        <textarea class="form-control" name="travellers[{{ $index }}][special_requirements]"
+                                            rows="2" maxlength="500">{{ $traveller['special_requirements'] ?? '' }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    @error('travellers')
+                        <div class="payment-alert error">{{ $message }}</div>
+                    @enderror
+
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn-outline-tn" id="add-traveller">
+                            <i class="fas fa-plus me-1"></i>Add Traveller
+                        </button>
+                        <button type="submit" class="btn-primary">Save Traveller Details</button>
+                    </div>
+                </form>
+            </div>
+
             <div class="payment-grid">
                 @php
                     $bkashEnabled = getSetting('payment_bkash_enabled', '1') === '1';
@@ -118,7 +207,7 @@
                             <div class="summary-row">
                                 <span>Status</span>
                                 <strong
-                                    class="status-pill {{ $latestPayment->status === 'success' ? 'success' : 'warning' }}">
+                                    class="status-pill {{ $latestPayment->isPaid() ? 'success' : 'warning' }}">
                                     {{ ucfirst($latestPayment->status) }}
                                 </strong>
                             </div>
@@ -235,6 +324,50 @@
         const methodButtons = document.querySelectorAll('[data-method]');
         const methodInput = document.querySelector('[data-payment-method]');
         const couponInput = document.getElementById('coupon_code');
+        const travellerList = document.getElementById('traveller-list');
+        const addTravellerButton = document.getElementById('add-traveller');
+
+        const renumberTravellers = () => {
+            const entries = [...travellerList.querySelectorAll('[data-traveller-entry]')];
+            entries.forEach((entry, index) => {
+                entry.querySelector('strong').textContent = `Traveller ${index + 1}`;
+                entry.querySelectorAll('input, select, textarea').forEach((field) => {
+                    field.name = field.name.replace(/travellers\[\d+\]/, `travellers[${index}]`);
+                });
+            });
+        };
+
+        travellerList?.addEventListener('click', (event) => {
+            const removeButton = event.target.closest('[data-remove-traveller]');
+            if (!removeButton) return;
+            removeButton.closest('[data-traveller-entry]').remove();
+            renumberTravellers();
+        });
+
+        addTravellerButton?.addEventListener('click', () => {
+            if (travellerList.children.length >= 20) return;
+            const index = travellerList.children.length;
+            const template = travellerList.firstElementChild.cloneNode(true);
+            template.querySelectorAll('input, textarea').forEach((field) => {
+                field.value = '';
+                field.name = field.name.replace(/travellers\[\d+\]/, `travellers[${index}]`);
+            });
+            template.querySelectorAll('select').forEach((field) => {
+                field.value = '';
+                field.name = field.name.replace(/travellers\[\d+\]/, `travellers[${index}]`);
+            });
+            const existingRemove = template.querySelector('[data-remove-traveller]');
+            if (!existingRemove) {
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'btn-outline-tn btn-sm-tn';
+                removeButton.dataset.removeTraveller = '';
+                removeButton.textContent = 'Remove';
+                template.querySelector('.d-flex').appendChild(removeButton);
+            }
+            travellerList.appendChild(template);
+            renumberTravellers();
+        });
 
         methodButtons.forEach((button) => {
             button.addEventListener('click', () => {

@@ -197,7 +197,7 @@
                                                 <li>
                                                     <form method="POST"
                                                         action="{{ route('admin.bookings.status', $booking) }}"
-                                                        onsubmit="return confirm('Cancel this booking? No refund will be issued automatically.');">
+                                                        onsubmit="return confirm('Cancel this booking? Check refund status separately.');">
                                                         @csrf
                                                         @method('PUT')
                                                         <input type="hidden" name="status" value="cancelled">

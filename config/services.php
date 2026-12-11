@@ -76,6 +76,8 @@ return [
         'store_id' => env('SHURJOPAY_STORE_ID'),
         'prefix' => env('SHURJOPAY_PREFIX', 'TN'),
         'sandbox' => env('SHURJOPAY_SANDBOX', true),
+        'refund_enabled' => env('SHURJOPAY_REFUND_ENABLED', false),
+        'refund_url' => env('SHURJOPAY_REFUND_URL'),
     ],
 
     'super_admin' => [

@@ -21,6 +21,12 @@
             <p class="text-muted-tn mb-0">Your agency performance and booking activity at a glance.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a class="btn-outline-tn" href="{{ route('agency.availability') }}">
+                <i class="fas fa-calendar-days me-1"></i> Availability
+            </a>
+            <a class="btn-outline-tn" href="{{ route('agency.earnings') }}">
+                <i class="fas fa-chart-line me-1"></i> Earnings report
+            </a>
             <a class="btn-outline-tn" href="{{ route('agency.packages.index') }}">
                 <i class="fas fa-box-open me-1"></i> Manage packages
             </a>
@@ -100,6 +106,7 @@
                         <th>Booking status</th>
                         <th>Payment</th>
                         <th class="text-end">Amount</th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -130,10 +137,31 @@
                                 {{ in_array($paymentStatus, ['success', 'paid'], true) ? 'Paid' : ucfirst($paymentStatus) }}
                             </span></td>
                             <td class="text-end">{{ number_format($booking->amount, 2) }} {{ $booking->currency ?? 'BDT' }}</td>
+                            <td class="text-end">
+                                @if (in_array($booking->status, ['pending', 'confirmed'], true))
+                                    <form method="POST" action="{{ route('agency.bookings.status', $booking) }}"
+                                        class="d-inline-flex gap-2 justify-content-end">
+                                        @csrf
+                                        @method('PUT')
+                                        <select name="status" class="tn-form-control" style="width:125px;">
+                                            @if ($booking->status === 'pending')
+                                                <option value="confirmed">Confirm</option>
+                                                <option value="cancelled">Cancel</option>
+                                            @else
+                                                <option value="completed">Complete</option>
+                                                <option value="cancelled">Cancel</option>
+                                            @endif
+                                        </select>
+                                        <button type="submit" class="btn-outline-tn btn-sm-tn">Update</button>
+                                    </form>
+                                @else
+                                    <span class="text-muted-tn">Closed</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted-tn py-4">
+                            <td colspan="8" class="text-center text-muted-tn py-4">
                                 No bookings yet. Your new bookings will appear here.
                             </td>
                         </tr>

@@ -43,7 +43,7 @@ class AgencyAuthController extends Controller
             $businessDocPath = $request->file('business_document')->store('agency_documents', 'public');
         }
 
-        Agency::create([
+        $agency = Agency::create([
             'name' => $data['name'],
             'contact_person' => $data['contact_person'],
             'email' => $data['email'],
@@ -57,6 +57,8 @@ class AgencyAuthController extends Controller
             'status' => 'pending',
             'registered_at' => now(),
         ]);
+        app(\App\Services\AdminNotificationService::class)
+            ->agencyRegistered($agency->name, $agency->id);
 
         return redirect()
             ->route('agency.register')

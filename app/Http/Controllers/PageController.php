@@ -6,6 +6,7 @@ use App\Models\Experience;
 use App\Models\HomeContent;
 use App\Models\Hotel;
 use App\Models\Package;
+use App\Models\PackageReview;
 use App\Models\PageHero;
 use App\Models\Story;
 use Illuminate\Http\Request;
@@ -82,6 +83,11 @@ class PageController extends Controller
         $destination = $request->string('destination')->trim()->toString();
 
         $packages = Package::with('agency')
+            ->with(['reviews' => function ($query) {
+                $query->where('status', 'approved')
+                    ->with('user')
+                    ->latest();
+            }])
             ->when($destination, function ($query) use ($destination) {
                 $query->where(function ($sub) use ($destination) {
                     $sub->where('name', 'like', "%{$destination}%")
@@ -100,6 +106,47 @@ class PageController extends Controller
             'travelers' => $request->string('travelers')->trim()->toString(),
             'pageHero' => $this->getPageHero('packages'),
         ]);
+    }
+
+    public function storeReview(Request $request, Package $package)
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'title' => ['nullable', 'string', 'max:150'],
+            'comment' => ['required', 'string', 'min:10', 'max:2000'],
+        ]);
+
+        $booking = \App\Models\Booking::query()
+            ->where('user_id', $request->user()->id)
+            ->where('package_id', $package->id)
+            ->whereHas('payments', function ($query) {
+                $query->whereIn('status', ['paid', 'success']);
+            })
+            ->latest()
+            ->first();
+
+        if (!$booking) {
+            return back()->withErrors([
+                'review' => 'Only customers with a paid booking can review this package.',
+            ]);
+        }
+
+        PackageReview::updateOrCreate(
+            [
+                'package_id' => $package->id,
+                'user_id' => $request->user()->id,
+            ],
+            [
+                'booking_id' => $booking->id,
+                'rating' => $data['rating'],
+                'title' => $data['title'] ?? null,
+                'comment' => trim($data['comment']),
+                'status' => 'pending',
+                'verified_purchase' => true,
+            ]
+        );
+
+        return back()->with('review_success', 'Review submitted for moderation.');
     }
 
     public function experiences()

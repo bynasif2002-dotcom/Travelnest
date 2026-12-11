@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('package_availabilities', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('package_id')->constrained()->cascadeOnDelete();
+            $table->date('date');
+            $table->unsignedInteger('capacity');
+            $table->unsignedInteger('booked')->default(0);
+            $table->boolean('is_blocked')->default(false);
+            $table->timestamps();
+
+            $table->unique(['package_id', 'date']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('package_availabilities');
+    }
+};

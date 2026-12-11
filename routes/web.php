@@ -13,11 +13,13 @@ use App\Http\Controllers\AdminHomeContentController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminPageHeroController;
 use App\Http\Controllers\AdminPackageController;
+use App\Http\Controllers\AdminReviewController;
 use App\Http\Controllers\AdminPaymentController;
 use App\Http\Controllers\AdminStoryController;
 use App\Http\Controllers\AdminTransportController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AgencyAuthController;
+use App\Http\Controllers\AgencyAvailabilityController;
 use App\Http\Controllers\AgencyDashboardController;
 use App\Http\Controllers\AgencyPackageController;
 use App\Http\Controllers\AuthController;
@@ -68,12 +70,18 @@ Route::prefix('agency')->group(function () {
 
     Route::middleware('auth:agency')->group(function () {
         Route::get('/dashboard', [AgencyDashboardController::class, 'index'])->name('agency.dashboard');
+        Route::get('/availability', [AgencyAvailabilityController::class, 'index'])->name('agency.availability');
+        Route::post('/availability', [AgencyAvailabilityController::class, 'store'])->name('agency.availability.store');
+        Route::delete('/availability/{availability}', [AgencyAvailabilityController::class, 'destroy'])->name('agency.availability.destroy');
+        Route::get('/earnings', [AgencyDashboardController::class, 'earnings'])->name('agency.earnings');
         Route::get('/packages', [AgencyPackageController::class, 'index'])->name('agency.packages.index');
         Route::get('/packages/create', [AgencyPackageController::class, 'create'])->name('agency.packages.create');
         Route::post('/packages', [AgencyPackageController::class, 'store'])->name('agency.packages.store');
         Route::get('/packages/{package}/edit', [AgencyPackageController::class, 'edit'])->name('agency.packages.edit');
         Route::put('/packages/{package}', [AgencyPackageController::class, 'update'])->name('agency.packages.update');
         Route::delete('/packages/{package}', [AgencyPackageController::class, 'destroy'])->name('agency.packages.destroy');
+        Route::put('/bookings/{booking}/status', [AgencyDashboardController::class, 'updateBookingStatus'])
+            ->name('agency.bookings.status');
     });
 });
 
@@ -90,16 +98,24 @@ Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback']
     ->name('socialite.callback');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/packages/{package}/reviews', [PageController::class, 'storeReview'])
+        ->name('packages.reviews.store');
     Route::post('/bookings/from-package', [BookingController::class, 'storeFromPackage'])
         ->name('bookings.from-package');
     Route::put('/bookings/{booking}/coupon', [BookingController::class, 'updateCoupon'])
         ->name('bookings.coupon');
+    Route::put('/bookings/{booking}/travellers', [BookingController::class, 'updateTravellers'])
+        ->name('bookings.travellers');
+    Route::put('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])
+        ->name('bookings.cancel');
+    Route::put('/bookings/{booking}/travel-date', [BookingController::class, 'updateTravelDate'])
+        ->name('bookings.travel-date');
 
     // User bookings page - view all bookings
     Route::get('/bookings', function () {
         // Get all bookings for the authenticated user
         $bookings = \App\Models\Booking::where('user_id', auth()->id())
-            ->with(['agency', 'payments'])
+            ->with(['agency', 'payments', 'modifications'])
             ->latest()
             ->get();
 
@@ -186,6 +202,12 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
         Route::get('/bookings/export', [AdminBookingController::class, 'export'])->name('admin.bookings.export');
         Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('admin.bookings.show');
         Route::put('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('admin.bookings.status');
+        Route::put('/bookings/{booking}/refund', [AdminBookingController::class, 'updateRefundStatus'])->name('admin.bookings.refund');
+    });
+    Route::middleware('admin.permission:admin.inventory.manage')->group(function () {
+        Route::get('/reviews', [AdminReviewController::class, 'index'])->name('admin.reviews');
+        Route::put('/reviews/{review}', [AdminReviewController::class, 'update'])->name('admin.reviews.update');
+        Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('admin.reviews.destroy');
     });
 
     Route::middleware('admin.permission:admin.inventory.manage')->group(function () {

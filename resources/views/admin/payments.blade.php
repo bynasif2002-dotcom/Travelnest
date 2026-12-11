@@ -51,7 +51,7 @@
             </div>
             <select class="tn-form-control" name="status" style="width:180px;">
                 <option value="">All Status</option>
-                @foreach (['success' => 'Successful', 'pending' => 'Pending', 'failed' => 'Failed'] as $value => $label)
+                @foreach (['paid' => 'Paid', 'pending' => 'Pending', 'failed' => 'Failed', 'cancelled' => 'Cancelled'] as $value => $label)
                     <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
@@ -96,8 +96,8 @@
                             <td>{{ strtoupper($payment->payment_method) }}</td>
                             <td>
                                 <span
-                                    class="tn-badge tn-badge-{{ in_array($payment->status, ['success', 'paid'], true) ? 'success' : ($payment->status === 'pending' ? 'warning' : 'danger') }}">
-                                    {{ in_array($payment->status, ['success', 'paid'], true) ? 'Successful' : ucfirst($payment->status) }}
+                                    class="tn-badge tn-badge-{{ $payment->isPaid() ? 'success' : ($payment->status === 'pending' ? 'warning' : 'danger') }}">
+                                    {{ $payment->isPaid() ? 'Paid' : ucfirst($payment->status) }}
                                 </span>
                             </td>
                             <td>

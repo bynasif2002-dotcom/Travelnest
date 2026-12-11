@@ -12,7 +12,7 @@ class SuperAdminDashboardController extends Controller
 {
     public function index()
     {
-        $paidPayments = Payment::query()->whereIn('status', ['paid', 'success']);
+        $paidPayments = Payment::query()->where('status', 'paid');
 
         return view('super-admin.dashboard', [
             'customerCount' => User::query()->whereIn('role', ['customer', 'user'])->count(),

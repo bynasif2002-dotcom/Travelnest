@@ -10,6 +10,7 @@ use App\Services\Payments\ShurjoPayService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -65,10 +66,13 @@ class PaymentController extends Controller
         if ($data['payment_method'] === 'demo' && !app()->environment('production')) {
             $this->logGateway($payment, 'demo', 'request', ['note' => 'Local demo payment']);
             $payment->update([
-                'status' => 'success',
+                'status' => 'paid',
+                'paid_at' => now(),
                 'gateway_response' => ['demo' => true],
             ]);
             $this->confirmBookingUnlessClosed($booking);
+            app(\App\Services\AdminNotificationService::class)
+                ->paymentPaid($booking->booking_reference, $payment->id, (float) $payment->amount);
             $this->sendConfirmationEmail($payment);
 
             return redirect()->route('payment.checkout', $booking->id)
@@ -169,7 +173,7 @@ class PaymentController extends Controller
 
         // Check if booking already has a confirmed payment
         $existingPayment = $booking->payments()
-            ->whereIn('status', ['paid', 'success'])
+            ->where('status', 'paid')
             ->first();
 
         if ($existingPayment) {
@@ -191,7 +195,7 @@ class PaymentController extends Controller
             'payment_method' => $data['payment_method'],
             'transaction_id' => $transactionId,
             'reference_no' => 'REF' . now()->format('YmdHis') . Str::upper(Str::random(4)),
-            'status' => 'success',  // Mark as successful immediately for simple flow
+            'status' => 'paid',
             'paid_at' => now(),  // Record payment timestamp
         ]);
 
@@ -207,6 +211,8 @@ class PaymentController extends Controller
 
         // Send payment confirmation email
         $this->sendConfirmationEmail($payment);
+        app(\App\Services\AdminNotificationService::class)
+            ->paymentPaid($booking->booking_reference, $payment->id, (float) $payment->amount);
 
         // Redirect to payment details page
         return redirect()->route('payment.show', $payment->id)
@@ -244,65 +250,85 @@ class PaymentController extends Controller
             return redirect('/')->withErrors(['payment' => 'Payment record not found.']);
         }
 
-        if ($payment->status === 'success') {
-            return redirect()->route('payment.checkout', $payment->booking_id)
-                ->with('success', 'Payment already confirmed.');
-        }
+        return DB::transaction(function () use ($request, $type, $payment) {
+            $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-        $payment->update([
-            'gateway_response' => array_merge($payment->gateway_response ?? [], [
-                'callback_type' => $type,
-                'payload' => $request->all(),
-            ]),
-        ]);
-        $this->logGateway($payment, 'callback', 'request', [
-            'type' => $type,
-            'payload' => $request->all(),
-        ]);
-
-        if ($type === 'failed' || $type === 'cancelled') {
-            $payment->update(['status' => 'failed']);
-            return redirect()->route('payment.checkout', $payment->booking_id)
-                ->withErrors(['payment' => 'Payment was not completed. Please try again.']);
-        }
-
-        $validation = $this->verifyShurjoPayPayment($payment->transaction_id);
-        $this->logGateway($payment, 'verify', 'response', $validation);
-
-        $statusCode = (string) ($validation['sp_code'] ?? '');
-        $statusText = strtolower((string) ($validation['transaction_status'] ?? $validation['status'] ?? ''));
-        $isValid = in_array($statusCode, ['000', '00'], true) || in_array($statusText, ['success', 'successful'], true);
-        $amountMatches = isset($validation['amount'])
-            ? (float) $validation['amount'] === (float) $payment->amount
-            : true;
-        $currencyMatches = isset($validation['currency'])
-            ? strtoupper($validation['currency']) === strtoupper($payment->currency)
-            : true;
-
-        if (!$isValid || !$amountMatches || !$currencyMatches) {
-            $payment->update(['status' => 'failed']);
-            if ($type === 'ipn') {
-                return response('INVALID', 400);
+            if ($payment->isPaid()) {
+                return $type === 'ipn'
+                    ? response('OK')
+                    : redirect()->route('payment.checkout', $payment->booking_id)
+                        ->with('success', 'Payment already confirmed.');
             }
-            return redirect()->route('payment.checkout', $payment->booking_id)
-                ->withErrors(['payment' => 'Payment verification failed.']);
-        }
 
-        $payment->update([
-            'status' => 'success',
-            'gateway_response' => array_merge($payment->gateway_response ?? [], ['validation' => $validation]),
-        ]);
+            $payment->update([
+                'gateway_response' => array_merge($payment->gateway_response ?? [], [
+                    'callback_type' => $type,
+                    'payload' => $request->all(),
+                ]),
+            ]);
+            $this->logGateway($payment, 'callback', 'request', [
+                'type' => $type,
+                'payload' => $request->all(),
+            ]);
 
-        $this->confirmBookingUnlessClosed($payment->booking);
+            if ($type === 'failed' || $type === 'cancelled') {
+                $payment->update(['status' => $type]);
+                return redirect()->route('payment.checkout', $payment->booking_id)
+                    ->withErrors(['payment' => 'Payment was not completed. Please try again.']);
+            }
 
-        $this->sendConfirmationEmail($payment);
+            $validation = $this->verifyShurjoPayPayment($payment->transaction_id);
+            $this->logGateway($payment, 'verify', 'response', $validation);
 
-        if ($type === 'ipn') {
-            return response('OK');
-        }
+            $statusCode = (string) ($validation['sp_code'] ?? '');
+            $statusText = strtolower((string) ($validation['transaction_status'] ?? $validation['status'] ?? ''));
+            $isValid = in_array($statusCode, ['000', '00'], true)
+                || in_array($statusText, ['success', 'successful', 'paid'], true);
+            $amountMatches = isset($validation['amount'])
+                ? abs(round((float) $validation['amount'], 2) - round((float) $payment->amount, 2)) < 0.001
+                : true;
+            $currencyMatches = isset($validation['currency'])
+                ? strtoupper((string) $validation['currency']) === strtoupper($payment->currency)
+                : true;
 
-        return redirect()->route('payment.checkout', $payment->booking_id)
-            ->with('success', 'Payment completed successfully.');
+            if (!$isValid || !$amountMatches || !$currencyMatches) {
+                $payment->update([
+                    'status' => 'failed',
+                    'gateway_response' => array_merge($payment->gateway_response ?? [], [
+                        'validation_failed' => [
+                            'is_valid' => $isValid,
+                            'amount_matches' => $amountMatches,
+                            'currency_matches' => $currencyMatches,
+                        ],
+                    ]),
+                ]);
+                return $type === 'ipn'
+                    ? response('INVALID', 400)
+                    : redirect()->route('payment.checkout', $payment->booking_id)
+                        ->withErrors(['payment' => 'Payment verification failed.']);
+            }
+
+            $payment->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+                'gateway_response' => array_merge($payment->gateway_response ?? [], ['validation' => $validation]),
+            ]);
+
+            app(\App\Services\AdminNotificationService::class)
+                ->paymentPaid(
+                    $payment->booking->booking_reference,
+                    $payment->id,
+                    (float) $payment->amount
+                );
+
+            $this->confirmBookingUnlessClosed($payment->booking);
+            $this->sendConfirmationEmail($payment);
+
+            return $type === 'ipn'
+                ? response('OK')
+                : redirect()->route('payment.checkout', $payment->booking_id)
+                    ->with('success', 'Payment completed successfully.');
+        });
     }
 
     private function createShurjoPayPayment(array $tokenData, Request $request, Booking $booking, Payment $payment): array
@@ -398,7 +424,7 @@ class PaymentController extends Controller
     private function completeLocalPayment(Booking $booking, Request $request, Payment $payment, string $paymentMethod, string $message)
     {
         $payment->update([
-            'status' => 'success',
+            'status' => 'paid',
             'paid_at' => now(),
             'gateway_response' => [
                 'local_fallback' => true,
@@ -416,6 +442,9 @@ class PaymentController extends Controller
         ]);
 
         $this->sendConfirmationEmail($payment);
+
+        app(\App\Services\AdminNotificationService::class)
+            ->paymentPaid($booking->booking_reference, $payment->id, (float) $payment->amount);
 
         return redirect()->route('payment.show', $payment->id)->with('success', $message);
     }

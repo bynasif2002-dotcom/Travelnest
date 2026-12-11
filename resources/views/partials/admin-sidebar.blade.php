@@ -53,6 +53,10 @@
         @if ($adminUser->hasAdminPermission('admin.inventory.manage') || $adminUser->hasAdminPermission('admin.payments.manage') || $adminUser->hasAdminPermission('admin.reports.view'))
             <div class="nav-group-label">MANAGEMENT</div>
             @if ($adminUser->hasAdminPermission('admin.inventory.manage'))
+                <a href="{{ route('admin.reviews') }}" class="sidebar-nav-item {{ request()->is('admin/reviews*') ? 'active' : '' }}">
+                    <i class="fas fa-star"></i>
+                    <span class="nav-label-text">Package Reviews</span>
+                </a>
                 <a href="{{ url('/admin/hotels') }}" class="sidebar-nav-item {{ request()->is('admin/hotels*') ? 'active' : '' }}">
                     <i class="fas fa-hotel"></i>
                     <span class="nav-label-text">Hotels</span>
