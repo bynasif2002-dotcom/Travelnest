@@ -14,7 +14,8 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('agency.packages.update', $package->id) }}" class="tn-card-static p-4">
+    <form method="POST" action="{{ route('agency.packages.update', $package->id) }}" class="tn-card-static p-4"
+        enctype="multipart/form-data">
         @csrf
         @method('PUT')
         @include('agency.packages._form', ['package' => $package])

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Package;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AgencyPackageController extends Controller
 {
@@ -33,7 +34,11 @@ class AgencyPackageController extends Controller
         $data = $this->validatePackage($request);
         $data['agency_id'] = $agency->id;
         $data['booked'] = 0;
+        unset($data['image']);
 
+        if ($imagePath = $this->storeImage($request)) {
+            $data['image_url'] = $imagePath;
+        }
         Package::create($data);
 
         return redirect()->route('agency.packages.index')
@@ -58,6 +63,12 @@ class AgencyPackageController extends Controller
             ->findOrFail($package);
 
         $data = $this->validatePackage($request);
+        unset($data['image']);
+
+        if ($imagePath = $this->storeImage($request)) {
+            $this->deleteImageIfLocal($package->image_url);
+            $data['image_url'] = $imagePath;
+        }
         $package->update($data);
 
         return redirect()->route('agency.packages.index')
@@ -71,6 +82,7 @@ class AgencyPackageController extends Controller
             ->where('agency_id', $agency->id)
             ->findOrFail($package);
 
+        $this->deleteImageIfLocal($package->image_url);
         $package->delete();
 
         return redirect()->route('agency.packages.index')
@@ -88,8 +100,27 @@ class AgencyPackageController extends Controller
             'location' => ['required', 'string', 'max:255'],
             'capacity' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'in:active,draft'],
+            'image' => ['nullable', 'image', 'max:4096'],
             'image_url' => ['nullable', 'string', 'max:255'],
             'gradient' => ['nullable', 'string', 'max:255'],
         ]);
+    }
+
+    private function storeImage(Request $request): ?string
+    {
+        if (!$request->hasFile('image')) {
+            return null;
+        }
+
+        return $request->file('image')->store('packages', 'public');
+    }
+
+    private function deleteImageIfLocal(?string $path): void
+    {
+        if (!$path || str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return;
+        }
+
+        Storage::disk('public')->delete($path);
     }
 }

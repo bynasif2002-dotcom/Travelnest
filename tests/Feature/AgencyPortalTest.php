@@ -9,6 +9,8 @@ use App\Models\PackageAvailability;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AgencyPortalTest extends TestCase
@@ -160,6 +162,49 @@ class AgencyPortalTest extends TestCase
             ->firstOrFail();
         $this->assertSame($blockedDate, $availability->date->format('Y-m-d'));
         $this->assertTrue($availability->is_blocked);
+    }
+
+    public function test_agency_can_upload_and_replace_its_package_photo(): void
+    {
+        Storage::fake('public');
+        $agency = $this->createAgency('Photo Agency');
+        $imageContents = file_get_contents(base_path('public/images/dest_machu_picchu_1775112348652.png'));
+        $packageData = [
+            'name' => 'Photo Tour',
+            'category' => 'Tour',
+            'price' => 100,
+            'duration' => '3 Days',
+            'location' => 'Test Bay',
+            'capacity' => 10,
+            'status' => 'active',
+        ];
+
+        $this->actingAs($agency, 'agency')
+            ->get(route('agency.packages.create'))
+            ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="image"', false);
+
+        $this->post(route('agency.packages.store'), $packageData + [
+            'image' => UploadedFile::fake()->createWithContent('package.png', $imageContents),
+        ])->assertRedirect(route('agency.packages.index'));
+
+        $package = Package::query()->where('name', 'Photo Tour')->firstOrFail();
+        $originalImage = $package->image_url;
+        Storage::disk('public')->assertExists($originalImage);
+        $this->get(route('agency.packages.edit', $package->id))
+            ->assertOk()
+            ->assertSee('Current Package Photo')
+            ->assertSee(Storage::disk('public')->url($originalImage), false);
+
+        $this->put(route('agency.packages.update', $package->id), $packageData + [
+            'image' => UploadedFile::fake()->createWithContent('replacement.png', $imageContents),
+        ])->assertRedirect(route('agency.packages.index'));
+
+        $package->refresh();
+        $this->assertNotSame($originalImage, $package->image_url);
+        Storage::disk('public')->assertMissing($originalImage);
+        Storage::disk('public')->assertExists($package->image_url);
     }
 
     public function test_blocked_or_sold_out_date_rejects_booking(): void

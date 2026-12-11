@@ -14,7 +14,8 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('agency.packages.store') }}" class="tn-card-static p-4">
+    <form method="POST" action="{{ route('agency.packages.store') }}" class="tn-card-static p-4"
+        enctype="multipart/form-data">
         @include('agency.packages._form')
         <div class="mt-4 d-flex gap-2">
             <button class="btn-primary-tn btn-add-tn" type="submit">Create Package</button>
