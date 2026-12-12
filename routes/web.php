@@ -25,6 +25,7 @@ use App\Http\Controllers\AgencyPackageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\RegistrationController;
@@ -50,6 +51,7 @@ Route::get('/packages', [PageController::class, 'packages'])->name('packages');
 Route::get('/experiences', [PageController::class, 'experiences'])->name('experiences');
 Route::get('/stories', [PageController::class, 'stories'])->name('stories');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
+Route::get('/health', HealthController::class)->name('health');
 
 Route::prefix('agency')->group(function () {
     Route::get('/register', [AgencyAuthController::class, 'showRegister'])

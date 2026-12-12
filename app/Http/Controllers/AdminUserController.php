@@ -20,9 +20,7 @@ class AdminUserController extends Controller
 
     public function index(Request $request)
     {
-        $search = $request->string('search')->trim()->toString();
-        $role = $request->string('role')->trim()->toString();
-        $status = $request->string('status')->trim()->toString();
+        ['search' => $search, 'role' => $role, 'status' => $status] = $this->validatedFilters($request);
 
         $users = User::query()
             ->withCount('bookings')
@@ -62,9 +60,7 @@ class AdminUserController extends Controller
 
     public function export(Request $request)
     {
-        $search = $request->string('search')->trim()->toString();
-        $role = $request->string('role')->trim()->toString();
-        $status = $request->string('status')->trim()->toString();
+        ['search' => $search, 'role' => $role, 'status' => $status] = $this->validatedFilters($request);
 
         $users = User::query()
             ->when($search, function ($query) use ($search) {
@@ -146,6 +142,7 @@ class AdminUserController extends Controller
     {
         abort_if($user->isSuperAdmin() && !$request->user()->isSuperAdmin(), 403);
 
+        $staffRole = in_array($request->input('role'), array_keys(self::ADMIN_ROLE_MAP), true);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
@@ -153,7 +150,9 @@ class AdminUserController extends Controller
             'status' => ['required', 'in:active,pending,suspended'],
             'password' => $request->input('role') === 'super_admin'
                 ? ['nullable', 'string', 'min:16']
-                : ['nullable', 'string', 'min:6'],
+                : ($staffRole
+                    ? ['nullable', 'string', 'min:12']
+                    : ['nullable', 'string', 'min:6']),
         ]);
 
         $role = $data['role'] === 'user' ? 'customer' : $data['role'];
@@ -214,5 +213,20 @@ class AdminUserController extends Controller
         }
 
         return $roles;
+    }
+
+    private function validatedFilters(Request $request): array
+    {
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'role' => ['nullable', 'in:all,admin,super_admin,operations,finance,content_editor,agency,customer,user'],
+            'status' => ['nullable', 'in:all,active,pending,suspended'],
+        ]);
+
+        return [
+            'search' => trim($data['search'] ?? ''),
+            'role' => $data['role'] ?? '',
+            'status' => $data['status'] ?? '',
+        ];
     }
 }

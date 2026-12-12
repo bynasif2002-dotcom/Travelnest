@@ -49,6 +49,9 @@ class PaymentController extends Controller
         if ($redirect = $this->paymentUnavailableRedirect($booking)) {
             return $redirect;
         }
+        if (!$this->paymentMethodIsEnabled($data['payment_method'])) {
+            return back()->withErrors(['payment' => 'This payment method is currently unavailable.']);
+        }
 
         $amount = max($booking->amount - $booking->discount_amount, 0);
         $transactionId = 'TN' . now()->format('YmdHis') . Str::upper(Str::random(6));
@@ -57,7 +60,7 @@ class PaymentController extends Controller
             'user_id' => $request->user()->id,
             'booking_id' => $booking->id,
             'amount' => $amount,
-            'currency' => $booking->currency ?? 'BDT',
+            'currency' => $booking->currency ?? config('app.currency', 'BDT'),
             'payment_method' => $data['payment_method'],
             'transaction_id' => $transactionId,
             'status' => 'pending',
@@ -170,6 +173,9 @@ class PaymentController extends Controller
         if ($redirect = $this->paymentUnavailableRedirect($booking)) {
             return $redirect;
         }
+        if (!$this->paymentMethodIsEnabled($data['payment_method'])) {
+            return back()->withErrors(['payment' => 'This payment method is currently unavailable.']);
+        }
 
         // Check if booking already has a confirmed payment
         $existingPayment = $booking->payments()
@@ -191,7 +197,7 @@ class PaymentController extends Controller
             'user_id' => $request->user()->id,
             'booking_id' => $booking->id,
             'amount' => $amount,
-            'currency' => $booking->currency ?? 'BDT',
+            'currency' => $booking->currency ?? config('app.currency', 'BDT'),
             'payment_method' => $data['payment_method'],
             'transaction_id' => $transactionId,
             'reference_no' => 'REF' . now()->format('YmdHis') . Str::upper(Str::random(4)),
@@ -394,6 +400,23 @@ class PaymentController extends Controller
         }
 
         return null;
+    }
+
+    private function paymentMethodIsEnabled(string $method): bool
+    {
+        if (in_array($method, ['demo', 'direct'], true)) {
+            return !app()->environment('production');
+        }
+
+        $setting = match ($method) {
+            'bkash' => 'payment_bkash_enabled',
+            'nagad' => 'payment_nagad_enabled',
+            'rocket' => 'payment_rocket_enabled',
+            'card' => 'payment_card_enabled',
+            default => null,
+        };
+
+        return $setting !== null && getSetting($setting, '1') === '1';
     }
 
     private function confirmBookingUnlessClosed(Booking $booking): void

@@ -9,7 +9,10 @@ class AdminReviewController extends Controller
 {
     public function index(Request $request)
     {
-        $status = $request->string('status')->trim()->toString();
+        $data = $request->validate([
+            'status' => ['nullable', 'in:all,pending,approved,rejected'],
+        ]);
+        $status = $data['status'] ?? '';
 
         $reviews = PackageReview::with(['package', 'user', 'booking'])
             ->when($status && $status !== 'all', fn ($query) => $query->where('status', $status))

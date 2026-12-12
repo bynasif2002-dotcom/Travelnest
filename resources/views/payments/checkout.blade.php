@@ -114,6 +114,7 @@
                 @php
                     $bkashEnabled = getSetting('payment_bkash_enabled', '1') === '1';
                     $nagadEnabled = getSetting('payment_nagad_enabled', '1') === '1';
+                    $rocketEnabled = getSetting('payment_rocket_enabled', '1') === '1';
                     $cardEnabled = getSetting('payment_card_enabled', '1') === '1';
                     $availableMethods = [];
 
@@ -123,12 +124,18 @@
                     if ($nagadEnabled) {
                         $availableMethods[] = 'nagad';
                     }
+                    if ($rocketEnabled) {
+                        $availableMethods[] = 'rocket';
+                    }
                     if ($cardEnabled) {
                         $availableMethods[] = 'card';
                     }
 
-                    $availableMethods[] = 'rocket';
-                    $defaultMethod = $availableMethods[0] ?? 'rocket';
+                    if (!app()->environment('production')) {
+                        $availableMethods[] = 'demo';
+                    }
+
+                    $defaultMethod = $availableMethods[0] ?? null;
                 @endphp
 
                 <div class="payment-card">
@@ -223,96 +230,73 @@
 
                 <div class="payment-card">
                     <h3>Select Payment Method</h3>
-                    <form method="POST" action="{{ route('payment.initiate') }}" class="payment-form" data-payment-form>
-                        @csrf
-                        <input type="hidden" name="booking_id" value="{{ $booking->id }}">
-                        <input type="hidden" name="payment_method" value="{{ $defaultMethod }}" data-payment-method>
-
-                        <div class="payment-methods">
-                            @if ($bkashEnabled)
-                                <button type="button"
-                                    class="method-button {{ $defaultMethod === 'bkash' ? 'active' : '' }}"
-                                    data-method="bkash">
-                                    <span class="method-label">bKash</span>
-                                    <span class="method-tag bkash">Mobile Banking</span>
-                                </button>
-                            @endif
-                            @if ($nagadEnabled)
-                                <button type="button"
-                                    class="method-button {{ $defaultMethod === 'nagad' ? 'active' : '' }}"
-                                    data-method="nagad">
-                                    <span class="method-label">Nagad</span>
-                                    <span class="method-tag nagad">Mobile Banking</span>
-                                </button>
-                            @endif
-                            <button type="button" class="method-button" data-method="upai">
-                                <span class="method-label">Upai</span>
-                                <span class="method-tag upai">Mobile Banking</span>
-                            </button>
-                            <button type="button" class="method-button" data-method="bkash">
-                                <span class="method-label">Bkash</span>
-                                <span class="method-tag bkash">Mobile Banking</span>
-                            </button>
-                            <button type="button" class="method-button" data-method="rocket">
-                                <span class="method-label">Rocket</span>
-                                <span class="method-tag rocket">Mobile Banking</span>
-                            </button>
-
-                            @if ($cardEnabled)
-                                <button type="button"
-                                    class="method-button {{ $defaultMethod === 'card' ? 'active' : '' }}"
-                                    data-method="card">
-                                    <span class="method-label">Visa / Mastercard</span>
-                                    <span class="method-tag card">Card Payment</span>
-                                </button>
-                            @endif
-                            @if (!app()->environment('production'))
-                                <button type="button" class="method-button" data-method="demo">
-                                    <span class="method-label">Demo Payment</span>
-                                    <span class="method-tag card">Local</span>
-                                </button>
-                            @endif
-                        </div>
-
-                        <div class="payment-note">
-                            <i class="fas fa-lock"></i>
-                            Payments are processed securely via ShurjoPay sandbox.
-                        </div>
-                        @if (!app()->environment('production'))
-                            <div class="payment-note">
-                                <i class="fas fa-flask"></i>
-                                Demo Payment completes instantly without contacting the gateway.
-                            </div>
-                        @endif
-
-                        <button type="submit" class="btn-primary payment-submit">
-                            Pay {{ number_format(max($booking->amount - $booking->discount_amount, 0), 2) }}
-                            {{ $booking->currency }}
-                        </button>
-                    </form>
-
-                    {{-- Simple Payment Method Alternative --}}
-                    <div class="payment-divider mt-4 mb-4">
-                        <span>Or pay using</span>
-                    </div>
-
-                    <div class="payment-methods-simple">
-                        <form method="POST" action="{{ route('payment.process') }}" class="simple-payment-form w-100">
+                    @if (count($availableMethods))
+                        <form method="POST" action="{{ route('payment.initiate') }}" class="payment-form" data-payment-form>
                             @csrf
                             <input type="hidden" name="booking_id" value="{{ $booking->id }}">
-                            <input type="hidden" name="payment_method" value="direct">
+                            <input type="hidden" name="payment_method" value="{{ $defaultMethod }}" data-payment-method>
 
-                            <div class="alert alert-info mb-3">
-                                <i class="fas fa-info-circle me-2"></i>
-                                <strong>Quick Payment:</strong> Click below to complete your payment instantly
+                            <div class="payment-methods">
+                                @foreach ($availableMethods as $method)
+                                    <button type="button"
+                                        class="method-button {{ $defaultMethod === $method ? 'active' : '' }}"
+                                        data-method="{{ $method }}">
+                                        <span class="method-label">
+                                            {{ ['bkash' => 'bKash', 'nagad' => 'Nagad', 'rocket' => 'Rocket', 'card' => 'Visa / Mastercard', 'demo' => 'Demo Payment'][$method] }}
+                                        </span>
+                                        <span class="method-tag {{ $method === 'demo' || $method === 'card' ? 'card' : $method }}">
+                                            {{ $method === 'demo' ? 'Local' : ($method === 'card' ? 'Card Payment' : 'Mobile Banking') }}
+                                        </span>
+                                    </button>
+                                @endforeach
                             </div>
 
-                            <button type="submit" class="btn btn-outline-success w-100">
-                                <i class="fas fa-check-circle me-2"></i>
-                                Complete Payment Now
+                            <div class="payment-note">
+                                <i class="fas fa-lock"></i>
+                                Payments are processed via ShurjoPay
+                                {{ config('services.shurjopay.sandbox') ? 'sandbox' : 'gateway' }}.
+                            </div>
+                            @if (!app()->environment('production'))
+                                <div class="payment-note">
+                                    <i class="fas fa-flask"></i>
+                                    Demo Payment completes instantly without contacting the gateway.
+                                </div>
+                            @endif
+
+                            <button type="submit" class="btn-primary payment-submit">
+                                Pay {{ number_format(max($booking->amount - $booking->discount_amount, 0), 2) }}
+                                {{ $booking->currency }}
                             </button>
                         </form>
-                    </div>
+                    @else
+                        <div class="payment-alert error">
+                            Online payments are temporarily unavailable. Please contact us for assistance.
+                        </div>
+                    @endif
+
+                    @if (!app()->environment('production'))
+                        <div class="payment-divider mt-4 mb-4">
+                            <span>Development only</span>
+                        </div>
+
+                        <div class="payment-methods-simple">
+                            <form method="POST" action="{{ route('payment.process') }}" class="simple-payment-form w-100">
+                                @csrf
+                                <input type="hidden" name="booking_id" value="{{ $booking->id }}">
+                                <input type="hidden" name="payment_method" value="direct">
+
+                                <div class="alert alert-info mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Local quick payment:</strong> this bypasses the payment gateway.
+                                </div>
+
+                                <button type="submit" class="btn btn-outline-success w-100">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    Complete Test Payment
+                                </button>
+                            </form>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

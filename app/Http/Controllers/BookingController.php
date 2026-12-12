@@ -85,7 +85,7 @@ class BookingController extends Controller
                 'amount' => $amount,
                 'discount_amount' => $couponData['discount'],
                 'coupon_code' => $couponData['code'],
-                'currency' => 'BDT',
+                'currency' => config('app.currency', 'BDT'),
                 'status' => 'pending',
             ]);
 

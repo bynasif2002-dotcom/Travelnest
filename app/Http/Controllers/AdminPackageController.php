@@ -11,8 +11,12 @@ class AdminPackageController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->string('search')->trim()->toString();
-        $category = $request->string('category')->trim()->toString();
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'category' => ['nullable', 'in:all,beach,mountain,city,adventure'],
+        ]);
+        $search = trim($data['search'] ?? '');
+        $category = $data['category'] ?? '';
 
         $packages = Package::with('agency')
             ->when($search, function ($query) use ($search) {
@@ -43,7 +47,7 @@ class AdminPackageController extends Controller
         $data = $request->validate([
             'agency_id' => ['required', 'exists:agencies,id'],
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:50'],
+            'category' => ['required', 'string', 'max:50', 'in:beach,mountain,city,adventure'],
             'price' => ['required', 'numeric', 'min:0'],
             'duration' => ['required', 'string', 'max:50'],
             'location' => ['required', 'string', 'max:255'],
@@ -76,7 +80,7 @@ class AdminPackageController extends Controller
         $data = $request->validate([
             'agency_id' => ['required', 'exists:agencies,id'],
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:50'],
+            'category' => ['required', 'string', 'max:50', 'in:beach,mountain,city,adventure'],
             'price' => ['required', 'numeric', 'min:0'],
             'duration' => ['required', 'string', 'max:50'],
             'location' => ['required', 'string', 'max:255'],

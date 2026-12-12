@@ -1,40 +1,39 @@
 <?php
 
 use App\Models\Setting;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 
 if (!function_exists('getSetting')) {
 	function getSetting(string $key, $default = null)
 	{
-		static $settings = [];
-		static $hasLoadedSettings = false;
-		static $isDatabaseUnavailable = false;
+		try {
+			$settings = Cache::remember('settings.cache', 3600, function () {
+				return Setting::query()->pluck('value', 'key')->toArray();
+			});
+			$value = $settings[$key] ?? $default;
 
-		if ($isDatabaseUnavailable) {
+			if ($value !== $default && in_array(
+				$key,
+				['mail_password', 'shurjopay_password', 'sslcommerz_store_password'],
+				true
+			)) {
+				try {
+					return Crypt::decryptString($value);
+				} catch (DecryptException) {
+					return $value;
+				}
+			}
+
+			return $value;
+		} catch (\Throwable $exception) {
+			Log::warning('Unable to load application setting.', [
+				'exception' => $exception,
+			]);
+
 			return $default;
 		}
-
-		if (!$hasLoadedSettings) {
-			try {
-				if (!Schema::hasTable('settings')) {
-					$hasLoadedSettings = true;
-					$settings = [];
-					return $default;
-				}
-
-				$settings = Cache::remember('settings.cache', 3600, function () {
-					return Setting::query()->pluck('value', 'key')->toArray();
-				});
-				$hasLoadedSettings = true;
-			} catch (\Throwable $exception) {
-				report($exception);
-				$isDatabaseUnavailable = true;
-				$hasLoadedSettings = true;
-				$settings = [];
-			}
-		}
-
-		return array_key_exists($key, $settings) ? $settings[$key] : $default;
 	}
 }

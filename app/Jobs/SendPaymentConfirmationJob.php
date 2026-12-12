@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Payment;
+use App\Services\RuntimeSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -30,6 +31,8 @@ class SendPaymentConfirmationJob implements ShouldQueue
      */
     public function handle(): void
     {
+        app(RuntimeSettings::class)->apply();
+
         $payment = Payment::query()
             ->with(['booking', 'user'])
             ->find($this->paymentId);
@@ -46,7 +49,7 @@ class SendPaymentConfirmationJob implements ShouldQueue
                 "Your payment {$payment->transaction_id} has been confirmed for {$payment->booking->package_name}.",
                 function ($message) use ($payment) {
                     $message->to($payment->user->email)
-                        ->subject('TravelNest Payment Confirmation');
+                        ->subject(config('app.name', 'TravelNest') . ' Payment Confirmation');
                 }
             );
         } catch (\Throwable $exception) {

@@ -18,14 +18,78 @@ class AdminController extends Controller
 {
     public function dashboard()
     {
+        $now = Carbon::now();
+        $successfulPaymentStatuses = ['paid', 'success', 'refunded'];
+        $netRevenueExpression = DB::raw(
+            "CASE WHEN status = 'refunded' THEN 0 ELSE amount - COALESCE(refunded_amount, 0) END"
+        );
         $pendingAgencies = Agency::query()
             ->where('status', 'pending')
             ->orderByDesc('created_at')
             ->take(5)
             ->get();
 
+        $revenueTotal = (float) Payment::query()
+            ->whereIn('status', $successfulPaymentStatuses)
+            ->where('currency', config('app.currency', 'BDT'))
+            ->sum($netRevenueExpression);
+
+        $activeBookings = Booking::query()
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->count();
+
+        $registeredAgencies = Agency::query()->count();
+        $totalUsers = User::query()->whereIn('role', ['customer', 'user'])->count();
+
+        $revenueTrendLabels = [];
+        $revenueTrend = [];
+        for ($monthsAgo = 6; $monthsAgo >= 0; $monthsAgo--) {
+            $monthStart = $now->copy()->startOfMonth()->subMonths($monthsAgo);
+            $monthEnd = $monthStart->copy()->endOfMonth();
+
+            $revenueTrendLabels[] = $monthStart->format('M Y');
+            $revenueTrend[] = (float) Payment::query()
+                ->whereIn('status', $successfulPaymentStatuses)
+                ->where('currency', config('app.currency', 'BDT'))
+                ->whereBetween('created_at', [$monthStart, $monthEnd])
+                ->sum($netRevenueExpression);
+        }
+
+        $weeklyStart = $now->copy()->subDays(6)->startOfDay();
+        $weeklyEnd = $now->copy()->endOfDay();
+        $bookingsByDay = Booking::query()
+            ->whereBetween('created_at', [$weeklyStart, $weeklyEnd])
+            ->selectRaw('DATE(created_at) as booking_date, COUNT(*) as total')
+            ->groupBy('booking_date')
+            ->pluck('total', 'booking_date');
+
+        $weeklyTrendLabels = [];
+        $weeklyBookingTrend = [];
+        for ($daysAgo = 6; $daysAgo >= 0; $daysAgo--) {
+            $day = $now->copy()->startOfDay()->subDays($daysAgo);
+            $weeklyTrendLabels[] = $day->format('D');
+            $weeklyBookingTrend[] = (int) $bookingsByDay->get($day->toDateString(), 0);
+        }
+
+        $bookingCategoryCounts = Booking::query()
+            ->leftJoin('packages', 'bookings.package_id', '=', 'packages.id')
+            ->selectRaw("COALESCE(NULLIF(packages.category, ''), 'Other') as category, COUNT(bookings.id) as total")
+            ->groupBy('packages.category')
+            ->orderBy('category')
+            ->pluck('total', 'category');
+
         return view('admin.dashboard', [
             'pendingAgencies' => $pendingAgencies,
+            'revenueTotal' => $revenueTotal,
+            'activeBookings' => $activeBookings,
+            'registeredAgencies' => $registeredAgencies,
+            'totalUsers' => $totalUsers,
+            'revenueTrendLabels' => $revenueTrendLabels,
+            'revenueTrend' => $revenueTrend,
+            'bookingCategoryLabels' => $bookingCategoryCounts->keys()->values()->all(),
+            'bookingCategoryCounts' => $bookingCategoryCounts->values()->all(),
+            'weeklyTrendLabels' => $weeklyTrendLabels,
+            'weeklyBookingTrend' => $weeklyBookingTrend,
         ]);
     }
 
@@ -102,6 +166,7 @@ class AdminController extends Controller
             $bookingsBase->whereBetween('created_at', [$startDate, $endDate]);
             $usersBase->whereBetween('created_at', [$startDate, $endDate]);
         }
+        $paymentsBase->where('currency', config('app.currency', 'BDT'));
 
         // Search filter
         $q = $request->input('q');
@@ -150,6 +215,7 @@ class AdminController extends Controller
         $totalRevenue = (float) (clone $paymentsBase)->where('status', 'success')->sum('amount');
         $monthlyRevenue = (float) Payment::query()
             ->where('status', 'success')
+            ->where('currency', config('app.currency', 'BDT'))
             ->whereMonth('created_at', $now->month)
             ->whereYear('created_at', $now->year)
             ->sum('amount');
@@ -189,7 +255,12 @@ class AdminController extends Controller
         // Export CSV if requested
         if ($request->input('export') === 'csv') {
             $rows = [];
-            foreach ($recentPayments->items() as $p) {
+            $exportPayments = (clone $paymentsBase)
+                ->with(['booking.package.agency', 'booking.user', 'user'])
+                ->latest()
+                ->get();
+
+            foreach ($exportPayments as $p) {
                 $rows[] = [
                     'payment_id' => $p->id,
                     'transaction_id' => $p->transaction_id,
@@ -262,6 +333,7 @@ class AdminController extends Controller
                 $revenue[] = (float) Payment::query()
                     ->whereBetween('created_at', [$start, $end])
                     ->where('status', 'success')
+                    ->where('currency', config('app.currency', 'BDT'))
                     ->sum('amount');
 
                 $bookings[] = Booking::query()
@@ -285,6 +357,7 @@ class AdminController extends Controller
                 $revenue[] = (float) Payment::query()
                     ->whereBetween('created_at', [$start, $end])
                     ->where('status', 'success')
+                    ->where('currency', config('app.currency', 'BDT'))
                     ->sum('amount');
 
                 $bookings[] = Booking::query()
@@ -316,6 +389,7 @@ class AdminController extends Controller
             $revenue[] = (float) Payment::query()
                 ->whereBetween('created_at', [$start, $end])
                 ->where('status', 'success')
+                ->where('currency', config('app.currency', 'BDT'))
                 ->sum('amount');
             $bookings[] = Booking::query()
                 ->whereBetween('created_at', [$start, $end])

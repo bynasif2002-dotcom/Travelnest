@@ -12,7 +12,9 @@ class SuperAdminDashboardController extends Controller
 {
     public function index()
     {
-        $paidPayments = Payment::query()->where('status', 'paid');
+        $paidPayments = Payment::query()
+            ->where('status', 'paid')
+            ->where('currency', config('app.currency', 'BDT'));
 
         return view('super-admin.dashboard', [
             'customerCount' => User::query()->whereIn('role', ['customer', 'user'])->count(),
@@ -23,7 +25,7 @@ class SuperAdminDashboardController extends Controller
             'pendingBookingCount' => Booking::query()->where('status', 'pending')->count(),
             'completedBookingCount' => Booking::query()->where('status', 'completed')->count(),
             'paymentCount' => (clone $paidPayments)->count(),
-            'revenue' => (float) (clone $paidPayments)->where('currency', 'BDT')->sum('amount'),
+            'revenue' => (float) (clone $paidPayments)->sum('amount'),
             'recentBookings' => Booking::query()
                 ->with(['user', 'agency', 'payments'])
                 ->orderByDesc('created_at')

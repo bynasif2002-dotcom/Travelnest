@@ -135,6 +135,8 @@ class AdminAgencyController extends Controller
             'business_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
+        $previousDocument = $agency->business_document;
+
         // Handle business document file upload if provided
         if ($request->hasFile('business_document')) {
             // Store new document in storage/app/public/agency_documents
@@ -143,12 +145,25 @@ class AdminAgencyController extends Controller
 
         $agency->update($data);
 
+        if (
+            $request->hasFile('business_document')
+            && $previousDocument
+            && $previousDocument !== $agency->business_document
+        ) {
+            Storage::disk('public')->delete($previousDocument);
+        }
+
         return redirect()->route('admin.agencies')->with('success', 'Agency updated.');
     }
 
     public function destroy(Agency $agency)
     {
+        $businessDocument = $agency->business_document;
         $agency->delete();
+
+        if ($businessDocument) {
+            Storage::disk('public')->delete($businessDocument);
+        }
 
         return redirect()->route('admin.agencies')->with('success', 'Agency deleted.');
     }

@@ -58,7 +58,7 @@
                     <div>
                         <p class="text-muted-tn mb-1">Revenue collected</p>
                         <div class="stat-value">{{ number_format($revenue, 2) }}</div>
-                        <small class="text-muted-tn">BDT · {{ number_format($paymentCount) }} successful payments</small>
+                        <small class="text-muted-tn">{{ config('app.currency', 'BDT') }} · {{ number_format($paymentCount) }} successful payments</small>
                     </div>
                     <div class="stat-icon stat-icon-primary"><i class="fas fa-coins"></i></div>
                 </div>

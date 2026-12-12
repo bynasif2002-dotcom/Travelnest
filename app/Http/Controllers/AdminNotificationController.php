@@ -13,7 +13,9 @@ class AdminNotificationController extends Controller
 
         $notifications = AdminNotification::query()
             ->when($this->userScope(), function ($query, $userId) {
-                $query->where('user_id', $userId)->orWhereNull('user_id');
+                $query->where(function ($scope) use ($userId) {
+                    $scope->where('user_id', $userId)->orWhereNull('user_id');
+                });
             })
             ->when($status && $status !== 'all', function ($query) use ($status) {
                 $query->where('is_read', $status === 'read');
@@ -24,7 +26,9 @@ class AdminNotificationController extends Controller
 
         $unreadCount = AdminNotification::query()
             ->when($this->userScope(), function ($query, $userId) {
-                $query->where('user_id', $userId)->orWhereNull('user_id');
+                $query->where(function ($scope) use ($userId) {
+                    $scope->where('user_id', $userId)->orWhereNull('user_id');
+                });
             })
             ->where('is_read', false)
             ->count();
@@ -48,7 +52,9 @@ class AdminNotificationController extends Controller
     {
         AdminNotification::query()
             ->when($this->userScope(), function ($query, $userId) {
-                $query->where('user_id', $userId)->orWhereNull('user_id');
+                $query->where(function ($scope) use ($userId) {
+                    $scope->where('user_id', $userId)->orWhereNull('user_id');
+                });
             })
             ->where('is_read', false)
             ->update(['is_read' => true]);

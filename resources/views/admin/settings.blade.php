@@ -87,29 +87,49 @@
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" name="payment_bkash_enabled" value="1" @checked(($settings['payment_bkash_enabled'] ?? '0') === '1')>
+                                    <input class="form-check-input" type="checkbox" name="payment_bkash_enabled" value="1" @checked(($settings['payment_bkash_enabled'] ?? '1') === '1')>
                                     <label class="form-label">Enable bKash</label>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" name="payment_nagad_enabled" value="1" @checked(($settings['payment_nagad_enabled'] ?? '0') === '1')>
+                                    <input class="form-check-input" type="checkbox" name="payment_nagad_enabled" value="1" @checked(($settings['payment_nagad_enabled'] ?? '1') === '1')>
                                     <label class="form-label">Enable Nagad</label>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" name="payment_card_enabled" value="1" @checked(($settings['payment_card_enabled'] ?? '0') === '1')>
+                                    <input class="form-check-input" type="checkbox" name="payment_rocket_enabled" value="1" @checked(($settings['payment_rocket_enabled'] ?? '1') === '1')>
+                                    <label class="form-label">Enable Rocket</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="payment_card_enabled" value="1" @checked(($settings['payment_card_enabled'] ?? '1') === '1')>
                                     <label class="form-label">Enable Card</label>
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">SSLCommerz Store ID</label>
-                                <input type="text" name="sslcommerz_store_id" class="tn-form-control" value="{{ $settings['sslcommerz_store_id'] ?? '' }}">
+                                <label class="form-label">ShurjoPay Username</label>
+                                <input type="text" name="shurjopay_username" class="tn-form-control" value="{{ $settings['shurjopay_username'] ?? '' }}">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Store Password</label>
-                                <input type="password" name="sslcommerz_store_password" class="tn-form-control" value="{{ $settings['sslcommerz_store_password'] ?? '' }}">
+                                <label class="form-label">ShurjoPay Store ID</label>
+                                <input type="text" name="shurjopay_store_id" class="tn-form-control" value="{{ $settings['shurjopay_store_id'] ?? '' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">ShurjoPay Password</label>
+                                <input type="password" name="shurjopay_password" class="tn-form-control"
+                                    autocomplete="new-password" placeholder="Leave blank to keep the current password">
+                                <small class="text-muted">
+                                    {{ ($settings['shurjopay_password_configured'] ?? false) ? 'A password is configured.' : 'No password is configured.' }}
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" name="shurjopay_sandbox" value="1" @checked(($settings['shurjopay_sandbox'] ?? '1') === '1')>
+                                    <label class="form-label">Use ShurjoPay Sandbox</label>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -121,7 +141,11 @@
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label">Mail Driver</label>
-                                <input type="text" name="mail_driver" class="tn-form-control" value="{{ $settings['mail_driver'] ?? 'smtp' }}">
+                                <select name="mail_driver" class="tn-form-control" required>
+                                    @foreach (['smtp' => 'SMTP', 'sendmail' => 'Sendmail', 'log' => 'Log', 'array' => 'Array', 'mailgun' => 'Mailgun', 'ses' => 'Amazon SES', 'postmark' => 'Postmark', 'failover' => 'Failover', 'roundrobin' => 'Round Robin'] as $value => $label)
+                                        <option value="{{ $value }}" @selected(($settings['mail_driver'] ?? 'smtp') === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Mail Host</label>
@@ -137,7 +161,11 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Mail Password</label>
-                                <input type="password" name="mail_password" class="tn-form-control" value="{{ $settings['mail_password'] ?? '' }}">
+                                <input type="password" name="mail_password" class="tn-form-control"
+                                    autocomplete="new-password" placeholder="Leave blank to keep the current password">
+                                <small class="text-muted">
+                                    {{ ($settings['mail_password_configured'] ?? false) ? 'A password is configured.' : 'No password is configured.' }}
+                                </small>
                             </div>
                         </div>
                     </div>
@@ -150,6 +178,7 @@
                             <div class="col-md-4">
                                 <label class="form-label">Currency</label>
                                 <input type="text" name="system_currency" class="tn-form-control" value="{{ $settings['system_currency'] ?? 'BDT' }}">
+                                <small class="text-muted">Applies to new bookings; existing payment amounts are not converted.</small>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Timezone</label>

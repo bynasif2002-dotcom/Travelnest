@@ -17,8 +17,8 @@ class AdminHomeContentController extends Controller
 
     public function update(UpdateHomeContentRequest $request)
     {
-        $homeContent = HomeContent::query()->firstOrCreate([]);
         $data = $request->validated();
+        $homeContent = HomeContent::query()->first() ?? new HomeContent();
 
         $data['hero_image_url'] = $this->resolveImageUrl(
             $request,
@@ -26,7 +26,7 @@ class AdminHomeContentController extends Controller
             $homeContent->hero_image_url
         );
 
-        $homeContent->update($data);
+        $homeContent->fill($data)->save();
 
         return redirect()
             ->route('admin.home-content.edit')

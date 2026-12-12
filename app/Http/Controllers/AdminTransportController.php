@@ -10,9 +10,14 @@ class AdminTransportController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->string('search')->trim()->toString();
-        $status = $request->string('status')->trim()->toString();
-        $type = $request->string('type')->trim()->toString();
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:active,draft,inactive'],
+            'type' => ['nullable', 'in:Bus,Van,Car,Boat,Flight'],
+        ]);
+        $search = trim($data['search'] ?? '');
+        $status = $data['status'] ?? '';
+        $type = $data['type'] ?? '';
 
         $transports = Transport::query()
             ->when($search, function ($query) use ($search) {
@@ -95,7 +100,7 @@ class AdminTransportController extends Controller
             'provider' => ['nullable', 'string', 'max:255'],
             'price_per_trip' => ['required', 'numeric', 'min:0'],
             'capacity' => ['nullable', 'integer', 'min:1'],
-            'status' => ['required', 'string', 'max:30'],
+            'status' => ['required', 'string', 'max:30', 'in:active,draft,inactive'],
             'image' => ['nullable', 'image', 'max:2048'],
             'description' => ['nullable', 'string'],
         ]);

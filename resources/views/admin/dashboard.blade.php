@@ -16,9 +16,9 @@
                     <div class="stat-icon green dashboard-stat-icon">
                         <i class="fas fa-dollar-sign"></i>
                     </div>
-                    <span class="stat-badge positive">+12.5%</span>
+                    <span class="stat-badge positive">Net received</span>
                 </div>
-                <div class="stat-value">$124,563</div>
+                <div class="stat-value">{{ config('app.currency', 'BDT') }} {{ number_format($revenueTotal, 2) }}</div>
                 <div class="stat-label">Total Revenue</div>
             </div>
         </div>
@@ -29,9 +29,9 @@
                     <div class="stat-icon primary dashboard-stat-icon">
                         <i class="fas fa-calendar-check"></i>
                     </div>
-                    <span class="stat-badge positive">+8.2%</span>
+                    <span class="stat-badge positive">Pending + confirmed</span>
                 </div>
-                <div class="stat-value">1,847</div>
+                <div class="stat-value">{{ number_format($activeBookings) }}</div>
                 <div class="stat-label">Active Bookings</div>
             </div>
         </div>
@@ -42,9 +42,9 @@
                     <div class="stat-icon secondary dashboard-stat-icon">
                         <i class="fas fa-building"></i>
                     </div>
-                    <span class="stat-badge positive">+3.1%</span>
+                    <span class="stat-badge positive">All statuses</span>
                 </div>
-                <div class="stat-value">156</div>
+                <div class="stat-value">{{ number_format($registeredAgencies) }}</div>
                 <div class="stat-label">Registered Agencies</div>
             </div>
         </div>
@@ -55,22 +55,22 @@
                     <div class="stat-icon purple dashboard-stat-icon">
                         <i class="fas fa-users"></i>
                     </div>
-                    <span class="stat-badge negative">-2.4%</span>
+                    <span class="stat-badge positive">Customer accounts</span>
                 </div>
-                <div class="stat-value">12,493</div>
+                <div class="stat-value">{{ number_format($totalUsers) }}</div>
                 <div class="stat-label">Total Users</div>
             </div>
         </div>
     </div>
 
-    <!-- Charts section (demo data) for trends and distribution. -->
+    <!-- Charts summarize stored payment and booking records. -->
     <div class="row g-4 mb-4">
         <!-- Revenue Trend -->
         <div class="col-lg-4">
             <div class="tn-card-static">
                 <div class="chart-card-header">
                     <h3 class="chart-card-title">Revenue Trend</h3>
-                    <p class="chart-card-subtitle">Monthly revenue overview</p>
+                    <p class="chart-card-subtitle">Net revenue for the last seven months</p>
                 </div>
                 <div class="chart-area">
                     <canvas id="revenueTrendChart"></canvas>
@@ -82,7 +82,7 @@
             <div class="tn-card-static">
                 <div class="chart-card-header">
                     <h3 class="chart-card-title">Bookings by Category</h3>
-                    <p class="chart-card-subtitle">Distribution of booking types</p>
+                    <p class="chart-card-subtitle">Bookings grouped by package category</p>
                 </div>
                 <div class="chart-area">
                     <canvas id="bookingsCategoryChart"></canvas>
@@ -94,7 +94,7 @@
             <div class="tn-card-static">
                 <div class="chart-card-header">
                     <h3 class="chart-card-title">Weekly Trends</h3>
-                    <p class="chart-card-subtitle">Bookings per day this week</p>
+                    <p class="chart-card-subtitle">Bookings created over the last seven days</p>
                 </div>
                 <div class="chart-area">
                     <canvas id="weeklyTrendsChart"></canvas>
@@ -108,7 +108,15 @@
 @section('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Revenue Trend — line chart with static demo data.
+            const revenueTrendLabels = @json($revenueTrendLabels);
+            const revenueTrend = @json($revenueTrend);
+            const bookingCategoryLabels = @json($bookingCategoryLabels);
+            const bookingCategoryCounts = @json($bookingCategoryCounts);
+            const categoryPalette = ['#2d8a7a', '#d4a030', '#8b5cf6', '#ec4899'];
+            const weeklyTrendLabels = @json($weeklyTrendLabels);
+            const weeklyBookingTrend = @json($weeklyBookingTrend);
+            const currency = @json(config('app.currency', 'BDT'));
+
             const revenueCtx = document.getElementById('revenueTrendChart').getContext('2d');
             const revenueGradient = revenueCtx.createLinearGradient(0, 0, 0, 200);
             revenueGradient.addColorStop(0, 'rgba(45, 138, 122, 0.15)');
@@ -117,10 +125,10 @@
             new Chart(revenueCtx, {
                 type: 'line',
                 data: {
-                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+                    labels: revenueTrendLabels,
                     datasets: [{
                         label: 'Revenue',
-                        data: [18000, 22000, 19000, 35000, 28000, 38000, 45000],
+                        data: revenueTrend,
                         borderColor: '#2d8a7a',
                         backgroundColor: revenueGradient,
                         fill: true,
@@ -152,7 +160,7 @@
                             padding: 12,
                             callbacks: {
                                 label: function(ctx) {
-                                    return '$' + ctx.parsed.y.toLocaleString();
+                                    return currency + ' ' + ctx.parsed.y.toLocaleString();
                                 }
                             }
                         }
@@ -179,7 +187,7 @@
                                     size: 11
                                 },
                                 callback: function(val) {
-                                    return '$' + (val / 1000) + 'K';
+                                    return currency + ' ' + (val / 1000) + 'K';
                                 }
                             }
                         }
@@ -192,10 +200,12 @@
             const doughnutChart = new Chart(doughnutCtx, {
                 type: 'doughnut',
                 data: {
-                    labels: ['Tours', 'Hotels', 'Transport', 'Activities'],
+                    labels: bookingCategoryLabels,
                     datasets: [{
-                        data: [40, 30, 20, 10],
-                        backgroundColor: ['#2d8a7a', '#d4a030', '#8b5cf6', '#ec4899'],
+                        data: bookingCategoryCounts,
+                        backgroundColor: bookingCategoryCounts.map((_, index) =>
+                            categoryPalette[index % categoryPalette.length]
+                        ),
                         borderWidth: 0,
                         hoverOffset: 8,
                     }]
@@ -241,7 +251,8 @@
                         ctx.fillStyle = '#1a2e35';
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
-                        ctx.fillText('2,456', width / 2, height / 2 - 8);
+                        const totalBookings = bookingCategoryCounts.reduce((sum, count) => sum + Number(count), 0);
+                        ctx.fillText(totalBookings.toLocaleString(), width / 2, height / 2 - 8);
                         ctx.font = '400 12px DM Sans';
                         ctx.fillStyle = '#6b7b80';
                         ctx.fillText('Total', width / 2, height / 2 + 12);
@@ -255,10 +266,10 @@
             new Chart(barCtx, {
                 type: 'bar',
                 data: {
-                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    labels: weeklyTrendLabels,
                     datasets: [{
                         label: 'Bookings',
-                        data: [45, 62, 38, 72, 55, 80, 35],
+                        data: weeklyBookingTrend,
                         backgroundColor: 'rgba(45, 138, 122, 0.8)',
                         hoverBackgroundColor: '#2d8a7a',
                         borderRadius: 6,

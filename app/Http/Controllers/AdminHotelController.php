@@ -10,8 +10,12 @@ class AdminHotelController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->string('search')->trim()->toString();
-        $status = $request->string('status')->trim()->toString();
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:active,draft,inactive'],
+        ]);
+        $search = trim($data['search'] ?? '');
+        $status = $data['status'] ?? '';
 
         $hotels = Hotel::query()
             ->when($search, function ($query) use ($search) {
@@ -100,7 +104,7 @@ class AdminHotelController extends Controller
             'address' => ['nullable', 'string', 'max:255'],
             'price_per_night' => ['required', 'numeric', 'min:0'],
             'rating' => ['nullable', 'numeric', 'min:0', 'max:5'],
-            'status' => ['required', 'string', 'max:30'],
+            'status' => ['required', 'string', 'max:30', 'in:active,draft,inactive'],
             'is_featured' => ['nullable', 'boolean'],
             'featured_order' => ['nullable', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'max:2048'],
