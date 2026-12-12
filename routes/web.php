@@ -100,6 +100,10 @@ Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback']
     ->name('socialite.callback');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/user', function () {
+        return redirect()->route('user.bookings.index');
+    })->name('user.dashboard');
+
     Route::post('/packages/{package}/reviews', [PageController::class, 'storeReview'])
         ->name('packages.reviews.store');
     Route::post('/bookings/from-package', [BookingController::class, 'storeFromPackage'])
