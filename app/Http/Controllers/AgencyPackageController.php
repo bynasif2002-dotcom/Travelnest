@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Package;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class AgencyPackageController extends Controller
 {
@@ -69,7 +71,20 @@ class AgencyPackageController extends Controller
             $this->deleteImageIfLocal($package->image_url);
             $data['image_url'] = $imagePath;
         }
-        $package->update($data);
+        DB::transaction(function () use ($agency, $package, $data) {
+            $lockedPackage = Package::query()
+                ->where('agency_id', $agency->id)
+                ->lockForUpdate()
+                ->findOrFail($package->id);
+
+            if ($data['capacity'] < $lockedPackage->booked) {
+                throw ValidationException::withMessages([
+                    'capacity' => 'Capacity cannot be lower than the number of reserved bookings.',
+                ]);
+            }
+
+            $lockedPackage->update($data);
+        });
 
         return redirect()->route('agency.packages.index')
             ->with('success', 'Package updated successfully.');

@@ -491,6 +491,43 @@ class AdminBookingWorkflowTest extends TestCase
         $this->assertDatabaseCount('bookings', 1);
     }
 
+    public function test_sold_out_package_cannot_be_booked(): void
+    {
+        $agency = Agency::query()->create([
+            'name' => 'Sold Out Agency',
+            'contact_person' => 'Agent',
+            'email' => 'sold-out@example.test',
+            'phone' => '0123456789',
+            'password' => 'password',
+            'status' => 'approved',
+        ]);
+        $package = Package::query()->create([
+            'agency_id' => $agency->id,
+            'name' => 'Sold Out Tour',
+            'category' => 'Tour',
+            'price' => 5000,
+            'duration' => '1 day',
+            'location' => 'Dhaka',
+            'capacity' => 10,
+            'booked' => 0,
+            'status' => 'sold-out',
+        ]);
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)
+            ->from(route('packages'))
+            ->post(route('bookings.from-package'), [
+                'package_id' => $package->id,
+                'package_name' => $package->name,
+                'amount' => $package->price,
+                'travel_date' => now()->addDays(7)->format('Y-m-d'),
+            ])
+            ->assertRedirect(route('packages'))
+            ->assertSessionHasErrors('booking');
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
     public function test_reports_show_completed_bookings_as_a_separate_metric(): void
     {
         $admin = User::factory()->create([

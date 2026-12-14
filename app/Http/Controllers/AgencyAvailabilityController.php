@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Package;
 use App\Models\PackageAvailability;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AgencyAvailabilityController extends Controller
 {
@@ -50,16 +52,30 @@ class AgencyAvailabilityController extends Controller
             ->where('agency_id', $agency->id)
             ->findOrFail($data['package_id']);
 
-        PackageAvailability::query()->updateOrCreate(
-            [
-                'package_id' => $package->id,
-                'date' => $data['date'],
-            ],
-            [
-                'capacity' => (int) $data['capacity'],
-                'is_blocked' => $request->boolean('is_blocked'),
-            ]
-        );
+        DB::transaction(function () use ($package, $data, $request) {
+            $availability = PackageAvailability::query()
+                ->where('package_id', $package->id)
+                ->whereDate('date', $data['date'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($availability && (int) $data['capacity'] < $availability->booked) {
+                throw ValidationException::withMessages([
+                    'capacity' => 'Capacity cannot be lower than the number of reserved bookings.',
+                ]);
+            }
+
+            PackageAvailability::query()->updateOrCreate(
+                [
+                    'package_id' => $package->id,
+                    'date' => $data['date'],
+                ],
+                [
+                    'capacity' => (int) $data['capacity'],
+                    'is_blocked' => $request->boolean('is_blocked'),
+                ]
+            );
+        });
 
         return redirect()
             ->route('agency.availability', ['package' => $package->id])

@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\Package;
 use App\Models\PackageAvailability;
+use App\Services\BookingPricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,6 +21,8 @@ class BookingController extends Controller
             'package_name' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'min:0'],
             'travel_date' => ['nullable', 'date', 'after_or_equal:today'],  // Travel date must be today or in future
+            'guest_count' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'child_count' => ['nullable', 'integer', 'min:0', 'lte:guest_count'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -32,6 +35,18 @@ class BookingController extends Controller
             if ($package && $package->agency && $package->agency->status !== 'approved') {
                 throw ValidationException::withMessages([
                     'booking' => 'This agency is not currently accepting bookings. Please contact support.',
+                ]);
+            }
+
+            if ($package && $package->status === 'sold-out') {
+                throw ValidationException::withMessages([
+                    'booking' => 'This package is sold out.',
+                ]);
+            }
+
+            if ($package && $package->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'booking' => 'This package is not currently available for booking.',
                 ]);
             }
 
@@ -62,9 +77,16 @@ class BookingController extends Controller
                 }
             }
 
-            $amount = $package?->price ?? $data['amount'];
+            $guestCount = (int) ($data['guest_count'] ?? 1);
+            $childCount = (int) ($data['child_count'] ?? 0);
+            $pricing = app(BookingPricingService::class)->calculate(
+                (float) ($package?->price ?? $data['amount']),
+                $guestCount,
+                $childCount,
+                !empty($data['travel_date']) ? now()->parse($data['travel_date']) : null
+            );
             $couponData = $this->applyCoupon(
-                $amount,
+                $pricing['amount'],
                 $data['coupon_code'] ?? null,
                 $request->user()->id,
                 $package?->id
@@ -82,7 +104,14 @@ class BookingController extends Controller
                 'booking_reference' => $this->generateReference(),
                 'package_name' => $package?->name ?? $data['package_name'],
                 'travel_date' => $data['travel_date'] ?? null,
-                'amount' => $amount,
+                'guest_count' => $guestCount,
+                'child_count' => $childCount,
+                'base_amount' => $pricing['base_amount'],
+                'seasonal_adjustment' => $pricing['seasonal_adjustment'],
+                'group_discount' => $pricing['group_discount'],
+                'service_fee' => $pricing['service_fee'],
+                'tax_amount' => $pricing['tax_amount'],
+                'amount' => $pricing['amount'],
                 'discount_amount' => $couponData['discount'],
                 'coupon_code' => $couponData['code'],
                 'currency' => config('app.currency', 'BDT'),

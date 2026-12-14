@@ -79,6 +79,12 @@ class User extends Authenticatable
             || $this->hasRole('Super Admin');
     }
 
+    public function isCustomer(): bool
+    {
+        return in_array($this->role, ['customer', 'user'], true)
+            && !$this->isAdminPanelUser();
+    }
+
     public function isAdminPanelUser(): bool
     {
         return $this->isFullAdmin()

@@ -23,15 +23,22 @@
                     <div class="search-field search-field-dates">
                         <i class="fa-regular fa-calendar"></i>
                         <div class="search-input">
-                            <label for="dates">Dates</label>
-                            <input id="dates" name="dates" type="text" placeholder="Oct 3-Oct 4">
+                            <label for="date_from">From</label>
+                            <input id="date_from" name="date_from" type="date" min="{{ now()->format('Y-m-d') }}">
+                        </div>
+                    </div>
+                    <div class="search-field search-field-dates">
+                        <i class="fa-regular fa-calendar"></i>
+                        <div class="search-input">
+                            <label for="date_to">To</label>
+                            <input id="date_to" name="date_to" type="date" min="{{ now()->format('Y-m-d') }}">
                         </div>
                     </div>
                     <div class="search-field">
                         <i class="fa-solid fa-user-group"></i>
                         <div class="search-input">
-                            <label for="travelers">Travelers</label>
-                            <input id="travelers" name="travelers" type="text" placeholder="2 adults">
+                            <label for="guests">Guests</label>
+                            <input id="guests" name="guests" type="number" min="1" max="20" value="1">
                         </div>
                     </div>
                     <button class="btn-search" type="submit" aria-label="Search destinations">

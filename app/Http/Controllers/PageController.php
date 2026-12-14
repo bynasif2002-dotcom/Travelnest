@@ -80,9 +80,22 @@ class PageController extends Controller
 
     public function packages(Request $request)
     {
-        $destination = $request->string('destination')->trim()->toString();
+        $data = $request->validate([
+            'destination' => ['nullable', 'string', 'max:255'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'guests' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'price_tier' => ['nullable', 'in:all,budget,mid,premium'],
+        ]);
+
+        $destination = trim($data['destination'] ?? '');
+        $dateFrom = $data['date_from'] ?? null;
+        $dateTo = $data['date_to'] ?? $dateFrom;
+        $guests = isset($data['guests']) ? (int) $data['guests'] : null;
+        $priceTier = $data['price_tier'] ?? 'all';
 
         $packages = Package::with('agency')
+            ->with('availabilities')
             ->with(['reviews' => function ($query) {
                 $query->where('status', 'approved')
                     ->with('user')
@@ -95,6 +108,33 @@ class PageController extends Controller
                         ->orWhere('category', 'like', "%{$destination}%");
                 });
             })
+            ->when($dateFrom, function ($query) use ($dateFrom, $dateTo) {
+                $query->whereDoesntHave('availabilities', function ($availabilityQuery) use ($dateFrom, $dateTo) {
+                    $availabilityQuery
+                        ->whereBetween('date', [$dateFrom, $dateTo])
+                        ->where(function ($availabilityStatusQuery) {
+                            $availabilityStatusQuery
+                                ->where('is_blocked', true)
+                                ->orWhereColumn('booked', '>=', 'capacity');
+                        });
+                });
+            })
+            ->when($guests, function ($query) use ($guests) {
+                $query->where(function ($capacityQuery) use ($guests) {
+                    $capacityQuery
+                        ->where('capacity', 0)
+                        ->orWhereRaw('(capacity - booked) >= ?', [$guests]);
+                });
+            })
+            ->when($priceTier !== 'all', function ($query) use ($priceTier) {
+                $tier = config("travelnest.search.price_tiers.{$priceTier}");
+                if ($tier) {
+                    $query->where('price', '>=', $tier['min']);
+                    if ($tier['max'] !== null) {
+                        $query->where('price', '<=', $tier['max']);
+                    }
+                }
+            })
             ->where('status', '!=', 'draft')
             ->orderByDesc('created_at')
             ->get();
@@ -102,8 +142,10 @@ class PageController extends Controller
         return view('packages', [
             'packages' => $packages,
             'destination' => $destination,
-            'dates' => $request->string('dates')->trim()->toString(),
-            'travelers' => $request->string('travelers')->trim()->toString(),
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'guests' => $guests,
+            'price_tier' => $priceTier,
             'pageHero' => $this->getPageHero('packages'),
         ]);
     }

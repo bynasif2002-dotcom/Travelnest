@@ -2,33 +2,30 @@
 
 namespace App\Services\Payments;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class ShurjoPayService
 {
     public function getToken(): ?array
     {
-        $response = Http::asForm()->post($this->baseUrl() . '/api/get_token', [
+        return $this->postForm($this->baseUrl() . '/api/get_token', [
             'username' => config('services.shurjopay.username'),
             'password' => config('services.shurjopay.password'),
         ]);
-
-        return $this->toArray($response);
     }
 
     public function createPayment(array $payload): ?array
     {
-        $response = Http::asForm()->post($this->baseUrl() . '/api/secret-pay', $payload);
-
-        return $this->toArray($response);
+        return $this->postForm($this->baseUrl() . '/api/secret-pay', $payload);
     }
 
     public function verifyPayment(array $payload): ?array
     {
-        $response = Http::asForm()->post($this->baseUrl() . '/api/verification', $payload);
-
-        return $this->toArray($response);
+        return $this->postForm($this->baseUrl() . '/api/verification', $payload);
     }
 
     public function refundPayment(array $payload): ?array
@@ -38,11 +35,7 @@ class ShurjoPayService
             throw new \RuntimeException('SHURJOPAY_REFUND_URL is not configured.');
         }
 
-        $response = Http::asForm()
-            ->timeout(30)
-            ->post($refundUrl, $payload);
-
-        return $this->toArray($response);
+        return $this->postForm($refundUrl, $payload);
     }
 
     private function baseUrl(): string
@@ -52,8 +45,63 @@ class ShurjoPayService
             : 'https://engine.shurjopayment.com';
     }
 
-    private function toArray(Response $response): ?array
+    private function postForm(string $url, array $payload): ?array
     {
-        return $response->ok() ? $response->json() : null;
+        try {
+            $response = Http::asForm()
+                ->acceptJson()
+                ->timeout((int) config('services.shurjopay.timeout', 10))
+                ->retry(
+                    (int) config('services.shurjopay.retry_times', 2),
+                    (int) config('services.shurjopay.retry_delay_ms', 250),
+                    function (\Throwable $exception): bool {
+                        if ($exception instanceof ConnectionException) {
+                            return true;
+                        }
+
+                        if ($exception instanceof RequestException) {
+                            return in_array($exception->response->status(), [429, 500, 502, 503, 504], true);
+                        }
+
+                        return false;
+                    },
+                    false
+                )
+                ->post($url, $payload);
+        } catch (ConnectionException $exception) {
+            Log::warning('ShurjoPay connection failed', [
+                'url' => $url,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        return $this->toArray($response, $url);
+    }
+
+    private function toArray(Response $response, string $url): ?array
+    {
+        if (!$response->ok()) {
+            Log::warning('ShurjoPay request failed', [
+                'url' => $url,
+                'status' => $response->status(),
+            ]);
+
+            return null;
+        }
+
+        $data = $response->json();
+
+        if (!is_array($data)) {
+            Log::warning('ShurjoPay returned an invalid JSON response', [
+                'url' => $url,
+                'status' => $response->status(),
+            ]);
+
+            return null;
+        }
+
+        return $data;
     }
 }

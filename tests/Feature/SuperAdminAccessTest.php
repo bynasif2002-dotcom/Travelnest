@@ -79,6 +79,28 @@ class SuperAdminAccessTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_standard_login_rejects_admin_and_super_admin_accounts(): void
+    {
+        foreach (['admin', 'super_admin'] as $role) {
+            $password = 'PortalPassword123!';
+            $user = User::factory()->create([
+                'role' => $role,
+                'is_admin' => true,
+                'status' => 'active',
+                'password' => $password,
+            ]);
+
+            $this->post(route('login.submit'), [
+                'email' => $user->email,
+                'password' => $password,
+            ])
+                ->assertSessionHasErrors('login', null, 'login')
+                ->assertSessionHas('show_login', true);
+
+            $this->assertGuest();
+        }
+    }
+
     public function test_standard_admin_cannot_sign_in_to_or_open_super_admin_dashboard(): void
     {
         $admin = User::factory()->create([

@@ -35,13 +35,17 @@ class AuthController extends Controller
             $request->session()->regenerate();
 
             $user = $request->user();
-            if ($user?->isSuperAdmin()) {
-                return redirect()->route('super-admin.dashboard');
-            }
+            if (!$user?->isCustomer() || $user->status !== 'active') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
 
-            $isAdmin = $user?->isAdminPanelUser() ?? false;
-            if ($isAdmin) {
-                return redirect()->route('admin.dashboard');
+                return back()
+                    ->withErrors([
+                        'login' => 'Please use the appropriate portal for your account.',
+                    ], 'login')
+                    ->withInput($request->only('email'))
+                    ->with('show_login', true);
             }
 
             return redirect('/');

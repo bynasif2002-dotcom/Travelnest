@@ -80,7 +80,20 @@ class AgencyAuthController extends Controller
         if (Auth::guard('agency')->attempt($data, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->route('agency.dashboard');
+            $agency = Auth::guard('agency')->user();
+            if ($agency?->status === 'approved') {
+                return redirect()->route('agency.dashboard');
+            }
+
+            Auth::guard('agency')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withErrors([
+                    'login' => 'Your agency account is not approved.',
+                ], 'agency_login')
+                ->withInput($request->only('email'));
         }
 
         return back()

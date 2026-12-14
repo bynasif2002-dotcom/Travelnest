@@ -28,7 +28,7 @@ class AdminInventoryWorkflowTest extends TestCase
             'phone' => '0123456789',
             'status' => 'approved',
         ]);
-        Package::query()->create([
+        $package = Package::query()->create([
             'agency_id' => $agency->id,
             'name' => 'Inventory Beach Package',
             'category' => 'beach',
@@ -61,6 +61,26 @@ class AdminInventoryWorkflowTest extends TestCase
             ])
             ->assertRedirect(route('admin.packages'))
             ->assertSessionHasErrors('category');
+
+        $package->update(['booked' => 5]);
+        $this->from(route('admin.packages'))
+            ->put(route('admin.packages.update', $package), [
+                'agency_id' => $agency->id,
+                'name' => $package->name,
+                'category' => $package->category,
+                'price' => $package->price,
+                'duration' => $package->duration,
+                'location' => $package->location,
+                'capacity' => 4,
+                'status' => $package->status,
+            ])
+            ->assertRedirect(route('admin.packages'))
+            ->assertSessionHasErrors('capacity');
+
+        $this->assertDatabaseHas('packages', [
+            'id' => $package->id,
+            'capacity' => 10,
+        ]);
 
         $this->post(route('admin.hotels.store'), [
             'name' => 'Inventory Hotel',

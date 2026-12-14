@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Mail\PaymentConfirmationMail;
 use App\Models\Payment;
 use App\Services\RuntimeSettings;
 use Illuminate\Bus\Queueable;
@@ -37,7 +38,7 @@ class SendPaymentConfirmationJob implements ShouldQueue
             ->with(['booking', 'user'])
             ->find($this->paymentId);
 
-        if (!$payment || !$payment->user) {
+        if (!$payment || !$payment->user || !$payment->booking) {
             Log::warning('Payment confirmation job missing payment or user.', [
                 'payment_id' => $this->paymentId,
             ]);
@@ -45,13 +46,8 @@ class SendPaymentConfirmationJob implements ShouldQueue
         }
 
         try {
-            Mail::raw(
-                "Your payment {$payment->transaction_id} has been confirmed for {$payment->booking->package_name}.",
-                function ($message) use ($payment) {
-                    $message->to($payment->user->email)
-                        ->subject(config('app.name', 'TravelNest') . ' Payment Confirmation');
-                }
-            );
+            Mail::to($payment->user->email)
+                ->send(new PaymentConfirmationMail($payment));
         } catch (\Throwable $exception) {
             Log::warning('Payment confirmation email failed', [
                 'payment_id' => $payment->id,

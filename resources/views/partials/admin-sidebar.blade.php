@@ -30,12 +30,6 @@
                 <span class="nav-label-text">Agencies</span>
             </a>
         @endif
-        @if ($adminUser->hasAdminPermission('admin.users.manage'))
-            <a href="{{ url('/admin/users') }}" class="sidebar-nav-item {{ request()->is('admin/users*') ? 'active' : '' }}">
-                <i class="fas fa-users"></i>
-                <span class="nav-label-text">Users</span>
-            </a>
-        @endif
         @if ($adminUser->hasAdminPermission('admin.inventory.manage'))
             <a href="{{ url('/admin/packages') }}" class="sidebar-nav-item {{ request()->is('admin/packages*') ? 'active' : '' }}">
                 <i class="fas fa-box-open"></i>

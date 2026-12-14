@@ -440,8 +440,7 @@ class PaymentController extends Controller
 
     private function shouldFallbackToLocalPayment(string $paymentMethod): bool
     {
-        return in_array($paymentMethod, ['demo', 'direct'], true)
-            || app()->environment(['local', 'testing']);
+        return in_array($paymentMethod, ['demo', 'direct'], true);
     }
 
     private function completeLocalPayment(Booking $booking, Request $request, Payment $payment, string $paymentMethod, string $message)

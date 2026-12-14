@@ -8,7 +8,7 @@
 
 @section('content')
     <!-- Summary KPI cards for a quick admin overview. -->
-    <div class="row g-4 mb-4">
+    <div class="row g-4 mb-4 dashboard-kpi-row">
         <!-- Revenue -->
         <div class="col-md-6 col-xl-3">
             <div class="tn-card stat-card animate-in animate-in-delay-1">

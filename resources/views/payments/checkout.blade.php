@@ -163,11 +163,31 @@
 
                     <div class="price-breakdown">
                         <div class="summary-row">
-                            <span>Subtotal</span>
-                            <strong>{{ number_format($booking->amount, 2) }} {{ $booking->currency }}</strong>
+                            <span>Package subtotal</span>
+                            <strong>{{ number_format($booking->base_amount, 2) }} {{ $booking->currency }}</strong>
+                        </div>
+                        @if ($booking->seasonal_adjustment > 0)
+                            <div class="summary-row">
+                                <span>Seasonal adjustment</span>
+                                <strong>+{{ number_format($booking->seasonal_adjustment, 2) }} {{ $booking->currency }}</strong>
+                            </div>
+                        @endif
+                        @if ($booking->group_discount > 0)
+                            <div class="summary-row">
+                                <span>Group discount</span>
+                                <strong>-{{ number_format($booking->group_discount, 2) }} {{ $booking->currency }}</strong>
+                            </div>
+                        @endif
+                        <div class="summary-row">
+                            <span>Service fee</span>
+                            <strong>{{ number_format($booking->service_fee, 2) }} {{ $booking->currency }}</strong>
                         </div>
                         <div class="summary-row">
-                            <span>Discount</span>
+                            <span>Tax</span>
+                            <strong>{{ number_format($booking->tax_amount, 2) }} {{ $booking->currency }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Coupon discount</span>
                             <strong>-{{ number_format($booking->discount_amount, 2) }} {{ $booking->currency }}</strong>
                         </div>
                         @if ($booking->coupon_code)

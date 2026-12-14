@@ -33,13 +33,7 @@ class AdminAuthController extends Controller
             $request->session()->regenerate();
 
             $user = $request->user();
-            if ($user?->isSuperAdmin()) {
-                return redirect()->route('super-admin.dashboard');
-            }
-
-            $isAdmin = $user?->isAdminPanelUser() ?? false;
-
-            if ($isAdmin) {
+            if ($user?->isAdminPanelUser() && !$user->isSuperAdmin() && $user->status === 'active') {
                 return redirect()->route('admin.dashboard');
             }
 
@@ -47,9 +41,11 @@ class AdminAuthController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return back()->withErrors([
-                'email' => 'You do not have access to the admin portal.',
-            ]);
+            $message = $user?->isAdminPanelUser() && $user->status !== 'active'
+                ? 'Your admin account is inactive.'
+                : 'You do not have access to the admin portal.';
+
+            return back()->withErrors(['email' => $message]);
         }
 
         return back()

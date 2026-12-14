@@ -78,6 +78,9 @@ return [
         'sandbox' => env('SHURJOPAY_SANDBOX', true),
         'refund_enabled' => env('SHURJOPAY_REFUND_ENABLED', false),
         'refund_url' => env('SHURJOPAY_REFUND_URL'),
+        'timeout' => env('SHURJOPAY_TIMEOUT', 10),
+        'retry_times' => env('SHURJOPAY_RETRY_TIMES', 2),
+        'retry_delay_ms' => env('SHURJOPAY_RETRY_DELAY_MS', 250),
     ],
 
     'super_admin' => [

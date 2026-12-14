@@ -1,12 +1,9 @@
 <?php
-
 namespace Tests\Feature;
-
 use App\Models\User;
 use Database\Seeders\AdminAccessSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
-
 class AdminAccessControlTest extends TestCase
 {
     use RefreshDatabase;
@@ -76,6 +73,7 @@ class AdminAccessControlTest extends TestCase
             'password' => 'SafeOperationsPass1!',
         ])->assertRedirect(route('admin.users'));
 
+        /** @var User $staff */
         $staff = User::query()->where('email', 'operations@example.test')->firstOrFail();
         $this->assertTrue($staff->hasRole('Operations'));
 
@@ -93,6 +91,24 @@ class AdminAccessControlTest extends TestCase
             'email' => $staff->email,
             'password' => 'StaffPassword123!',
         ])->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_inactive_admin_cannot_sign_in_through_the_admin_login(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'is_admin' => true,
+            'status' => 'suspended',
+            'password' => 'InactiveAdminPassword123!',
+        ]);
+
+        $this->post('/admin/login', [
+            'email' => $admin->email,
+            'password' => 'InactiveAdminPassword123!',
+        ])
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
     }
 
     private function staffUser(string $role, string $spatieRole): User

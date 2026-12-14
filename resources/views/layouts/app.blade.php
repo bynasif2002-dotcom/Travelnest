@@ -13,7 +13,7 @@
         href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link href="{{ asset('css/front.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/front.css') }}?v={{ filemtime(public_path('css/front.css')) }}" rel="stylesheet">
     @yield('styles')
 </head>
 

@@ -70,7 +70,7 @@ Route::prefix('agency')->group(function () {
         ->middleware('auth:agency')
         ->name('agency.logout');
 
-    Route::middleware('auth:agency')->group(function () {
+    Route::middleware(['auth:agency', 'agency.approved'])->group(function () {
         Route::get('/dashboard', [AgencyDashboardController::class, 'index'])->name('agency.dashboard');
         Route::get('/availability', [AgencyAvailabilityController::class, 'index'])->name('agency.availability');
         Route::post('/availability', [AgencyAvailabilityController::class, 'store'])->name('agency.availability.store');

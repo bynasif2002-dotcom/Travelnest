@@ -24,6 +24,26 @@ class AgencyPortalTest extends TestCase
             ->assertSee('Agency login');
     }
 
+    public function test_pending_agency_cannot_sign_in_to_the_agency_portal(): void
+    {
+        $agency = Agency::query()->create([
+            'name' => 'Pending Agency',
+            'contact_person' => 'Pending Contact',
+            'email' => 'pending-agency@example.test',
+            'phone' => '0123456789',
+            'password' => 'PendingAgencyPassword123!',
+            'status' => 'pending',
+        ]);
+
+        $this->post(route('agency.login.submit'), [
+            'email' => $agency->email,
+            'password' => 'PendingAgencyPassword123!',
+        ])
+            ->assertSessionHasErrors('login', null, 'agency_login');
+
+        $this->assertGuest('agency');
+    }
+
     public function test_agency_dashboard_only_shows_its_own_bookings(): void
     {
         $agency = $this->createAgency('Coastal Journeys');
@@ -162,6 +182,84 @@ class AgencyPortalTest extends TestCase
             ->firstOrFail();
         $this->assertSame($blockedDate, $availability->date->format('Y-m-d'));
         $this->assertTrue($availability->is_blocked);
+    }
+
+    public function test_agency_cannot_reduce_availability_below_reserved_count(): void
+    {
+        $agency = $this->createAgency('Capacity Agency');
+        $package = Package::query()->create([
+            'agency_id' => $agency->id,
+            'name' => 'Capacity Tour',
+            'category' => 'Tour',
+            'price' => 3000,
+            'duration' => '2 days',
+            'location' => 'Sylhet',
+            'capacity' => 10,
+            'booked' => 0,
+            'status' => 'active',
+        ]);
+        $travelDate = now()->addDays(15)->format('Y-m-d');
+        PackageAvailability::query()->create([
+            'package_id' => $package->id,
+            'date' => $travelDate,
+            'capacity' => 10,
+            'booked' => 3,
+            'is_blocked' => false,
+        ]);
+
+        $this->actingAs($agency, 'agency')
+            ->from(route('agency.availability', ['package' => $package->id]))
+            ->post(route('agency.availability.store'), [
+                'package_id' => $package->id,
+                'date' => $travelDate,
+                'capacity' => 2,
+                'is_blocked' => 0,
+            ])
+            ->assertRedirect(route('agency.availability', ['package' => $package->id]))
+            ->assertSessionHasErrors('capacity');
+
+        $availability = PackageAvailability::query()
+            ->where('package_id', $package->id)
+            ->whereDate('date', $travelDate)
+            ->firstOrFail();
+        $this->assertSame(10, $availability->capacity);
+        $this->assertSame(3, $availability->booked);
+    }
+
+    public function test_agency_cannot_reduce_package_capacity_below_reserved_count(): void
+    {
+        $agency = $this->createAgency('Package Capacity Agency');
+        $package = Package::query()->create([
+            'agency_id' => $agency->id,
+            'name' => 'Capacity Protected Tour',
+            'category' => 'Tour',
+            'price' => 3000,
+            'duration' => '2 days',
+            'location' => 'Sylhet',
+            'capacity' => 10,
+            'booked' => 4,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($agency, 'agency')
+            ->from(route('agency.packages.edit', $package->id))
+            ->put(route('agency.packages.update', $package->id), [
+                'name' => $package->name,
+                'category' => $package->category,
+                'price' => $package->price,
+                'duration' => $package->duration,
+                'location' => $package->location,
+                'capacity' => 3,
+                'status' => $package->status,
+            ])
+            ->assertRedirect(route('agency.packages.edit', $package->id))
+            ->assertSessionHasErrors('capacity');
+
+        $this->assertDatabaseHas('packages', [
+            'id' => $package->id,
+            'capacity' => 10,
+            'booked' => 4,
+        ]);
     }
 
     public function test_agency_can_upload_and_replace_its_package_photo(): void
