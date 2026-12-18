@@ -6,7 +6,7 @@ use App\Jobs\SendPaymentConfirmationJob;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\PaymentLog;
-use App\Services\Payments\ShurjoPayService;
+use App\Services\Payments\SSLCommerzService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -16,11 +16,11 @@ use Illuminate\Support\Str;
 
 class PaymentController extends Controller
 {
-    private ShurjoPayService $shurjoPay;
+    private SSLCommerzService $sslCommerz;
 
-    public function __construct(ShurjoPayService $shurjoPay)
+    public function __construct(SSLCommerzService $sslCommerz)
     {
-        $this->shurjoPay = $shurjoPay;
+        $this->sslCommerz = $sslCommerz;
     }
 
     public function checkout(Booking $booking)
@@ -82,23 +82,12 @@ class PaymentController extends Controller
                 ->with('success', 'Payment completed successfully (demo).');
         }
 
-        $tokenData = $this->shurjoPay->getToken();
-        $this->logGateway(null, 'token', 'response', $tokenData);
-        if (!$tokenData) {
-            if ($this->shouldFallbackToLocalPayment($data['payment_method'])) {
-                return $this->completeLocalPayment($booking, $request, $payment, $data['payment_method'], 'Payment completed successfully.');
-            }
-
-            $payment->update(['status' => 'failed']);
-            return back()->withErrors(['payment' => 'Unable to initiate payment. Please try again.']);
-        }
-
         $this->logGateway($payment, 'initiate', 'request', [
             'amount' => $payment->amount,
             'currency' => $payment->currency,
             'method' => $payment->payment_method,
         ]);
-        $gatewayResponse = $this->createShurjoPayPayment($tokenData, $request, $booking, $payment);
+        $gatewayResponse = $this->createSSLCommerzPayment($request, $booking, $payment);
         $this->logGateway($payment, 'initiate', 'response', $gatewayResponse);
         $payment->update(['gateway_response' => $gatewayResponse]);
 
@@ -107,7 +96,7 @@ class PaymentController extends Controller
             'response' => $gatewayResponse,
         ]);
 
-        $redirectUrl = $gatewayResponse['checkout_url'] ?? $gatewayResponse['redirect_url'] ?? null;
+        $redirectUrl = $gatewayResponse['GatewayPageURL'] ?? $gatewayResponse['redirectGatewayURL'] ?? null;
         if (!$redirectUrl) {
             if ($this->shouldFallbackToLocalPayment($data['payment_method'])) {
                 return $this->completeLocalPayment($booking, $request, $payment, $data['payment_method'], 'Payment completed successfully.');
@@ -242,7 +231,8 @@ class PaymentController extends Controller
 
     private function handleGatewayCallback(Request $request, string $type)
     {
-        $transactionId = $request->input('order_id')
+        $transactionId = $request->input('tran_id')
+            ?? $request->input('order_id')
             ?? $request->input('sp_order_id')
             ?? $request->input('order')
             ?? $request->input('orderID');
@@ -283,13 +273,25 @@ class PaymentController extends Controller
                     ->withErrors(['payment' => 'Payment was not completed. Please try again.']);
             }
 
-            $validation = $this->verifyShurjoPayPayment($payment->transaction_id);
+            $validationId = $request->input('val_id');
+            if (!$validationId) {
+                $payment->update([
+                    'status' => 'failed',
+                    'gateway_response' => array_merge($payment->gateway_response ?? [], [
+                        'validation_failed' => ['missing_val_id' => true],
+                    ]),
+                ]);
+                return $type === 'ipn'
+                    ? response('INVALID', 400)
+                    : redirect()->route('payment.checkout', $payment->booking_id)
+                        ->withErrors(['payment' => 'Payment verification failed.']);
+            }
+
+            $validation = $this->verifySSLCommerzPayment($validationId) ?? [];
             $this->logGateway($payment, 'verify', 'response', $validation);
 
-            $statusCode = (string) ($validation['sp_code'] ?? '');
-            $statusText = strtolower((string) ($validation['transaction_status'] ?? $validation['status'] ?? ''));
-            $isValid = in_array($statusCode, ['000', '00'], true)
-                || in_array($statusText, ['success', 'successful', 'paid'], true);
+            $statusText = strtolower((string) ($validation['status'] ?? ''));
+            $isValid = in_array($statusText, ['valid', 'validated'], true);
             $amountMatches = isset($validation['amount'])
                 ? abs(round((float) $validation['amount'], 2) - round((float) $payment->amount, 2)) < 0.001
                 : true;
@@ -337,55 +339,46 @@ class PaymentController extends Controller
         });
     }
 
-    private function createShurjoPayPayment(array $tokenData, Request $request, Booking $booking, Payment $payment): array
+    private function createSSLCommerzPayment(Request $request, Booking $booking, Payment $payment): array
     {
         $payload = [
-            'token' => $tokenData['token'] ?? null,
-            'store_id' => $tokenData['store_id'] ?? config('services.shurjopay.store_id'),
-            'prefix' => config('services.shurjopay.prefix', 'TN'),
+            'store_id' => config('services.sslcommerz.store_id'),
+            'store_passwd' => config('services.sslcommerz.store_password'),
+            'total_amount' => $payment->amount,
             'currency' => $payment->currency,
-            'amount' => $payment->amount,
-            'order_id' => $payment->transaction_id,
-            'return_url' => route('payment.success'),
+            'tran_id' => $payment->transaction_id,
+            'success_url' => route('payment.success'),
+            'fail_url' => route('payment.fail'),
             'cancel_url' => route('payment.cancel'),
-            'client_ip' => $request->ip(),
-            'customer_name' => $request->user()->name,
-            'customer_phone' => $request->user()->phone ?? '01700000000',
-            'customer_email' => $request->user()->email,
-            'customer_address' => 'Dhaka',
-            'customer_city' => 'Dhaka',
-            'customer_country' => 'Bangladesh',
+            'ipn_url' => route('payment.ipn'),
+            'cus_name' => $request->user()->name,
+            'cus_phone' => $request->user()->phone ?? '01700000000',
+            'cus_email' => $request->user()->email,
+            'cus_add1' => 'Dhaka',
+            'cus_city' => 'Dhaka',
+            'cus_country' => 'Bangladesh',
             'shipping_method' => 'NO',
             'product_name' => $booking->package_name,
             'product_category' => 'Tour Package',
             'product_profile' => 'general',
-            'value1' => $payment->payment_method,
+            'value_a' => $payment->payment_method,
         ];
 
         $this->logGateway($payment, 'initiate', 'request', $payload);
 
-        return $this->shurjoPay->createPayment($payload) ?? [];
+        return $this->sslCommerz->initiatePayment($payload) ?? [];
     }
 
-    private function verifyShurjoPayPayment(string $orderId): ?array
+    private function verifySSLCommerzPayment(string $validationId): ?array
     {
-        $tokenData = $this->shurjoPay->getToken();
-        if (!$tokenData) {
-            return null;
-        }
-
-        $this->logGateway(null, 'verify', 'request', ['order_id' => $orderId]);
-        return $this->shurjoPay->verifyPayment([
-            'token' => $tokenData['token'] ?? null,
-            'store_id' => $tokenData['store_id'] ?? config('services.shurjopay.store_id'),
-            'order_id' => $orderId,
-        ]);
+        $this->logGateway(null, 'verify', 'request', ['val_id' => $validationId]);
+        return $this->sslCommerz->verifyPayment($validationId);
     }
 
     private function authorizeBooking(Booking $booking): void
     {
         $user = auth()->user();
-        $isAdmin = $user && ($user->hasRole('Admin') || ($user->role ?? null) === 'admin' || ($user->is_admin ?? false));
+        $isAdmin = $user && (($user->role ?? null) === 'admin' || ($user->is_admin ?? false));
 
         if (!$isAdmin && $booking->user_id !== auth()->id()) {
             abort(403);

@@ -35,6 +35,11 @@ class SettingsController extends Controller
         $settings['shurjopay_store_id'] = $settings['shurjopay_store_id'] ?? config('services.shurjopay.store_id');
         $settings['shurjopay_sandbox'] = $settings['shurjopay_sandbox']
             ?? (config('services.shurjopay.sandbox', true) ? '1' : '0');
+        $settings['sslcommerz_store_id'] = $settings['sslcommerz_store_id']
+            ?? config('services.sslcommerz.store_id');
+        $settings['sslcommerz_store_password_configured'] = (bool) (
+            getSetting('sslcommerz_store_password') ?: config('services.sslcommerz.store_password')
+        );
 
         return view('admin.settings', compact('settings'));
     }
@@ -56,6 +61,8 @@ class SettingsController extends Controller
             'shurjopay_password' => ['nullable', 'string', 'max:255'],
             'shurjopay_store_id' => ['nullable', 'string', 'max:120'],
             'shurjopay_sandbox' => ['nullable', 'boolean'],
+            'sslcommerz_store_id' => ['nullable', 'string', 'max:120'],
+            'sslcommerz_store_password' => ['nullable', 'string', 'max:255'],
             'mail_driver' => ['required', 'string', 'in:smtp,sendmail,log,array,mailgun,ses,postmark,failover,roundrobin'],
             'mail_host' => ['nullable', 'string', 'max:120'],
             'mail_port' => ['nullable', 'integer', 'between:1,65535'],
@@ -88,6 +95,8 @@ class SettingsController extends Controller
             'shurjopay_password' => $data['shurjopay_password'] ?? null,
             'shurjopay_store_id' => $data['shurjopay_store_id'] ?? null,
             'shurjopay_sandbox' => $request->boolean('shurjopay_sandbox'),
+            'sslcommerz_store_id' => $data['sslcommerz_store_id'] ?? null,
+            'sslcommerz_store_password' => $data['sslcommerz_store_password'] ?? null,
             'mail_driver' => $data['mail_driver'],
             'mail_host' => $data['mail_host'] ?? null,
             'mail_port' => $data['mail_port'] ?? null,

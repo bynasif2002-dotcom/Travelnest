@@ -69,6 +69,14 @@ class RuntimeSettings
             'services.shurjopay.sandbox' => $sandboxSetting === null
                 ? config('services.shurjopay.sandbox', true)
                 : filter_var($sandboxSetting, FILTER_VALIDATE_BOOLEAN),
+            'services.sslcommerz.store_id' => getSetting(
+                'sslcommerz_store_id',
+                config('services.sslcommerz.store_id')
+            ),
+            'services.sslcommerz.store_password' => getSetting(
+                'sslcommerz_store_password',
+                config('services.sslcommerz.store_password')
+            ),
         ]);
     }
 }

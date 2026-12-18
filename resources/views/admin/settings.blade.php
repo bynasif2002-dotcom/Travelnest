@@ -131,6 +131,18 @@
                                     <label class="form-label">Use ShurjoPay Sandbox</label>
                                 </div>
                             </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Demo SSLCommerz Store ID</label>
+                                <input type="text" name="sslcommerz_store_id" class="tn-form-control" value="{{ $settings['sslcommerz_store_id'] ?? '' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Demo SSLCommerz Store Password</label>
+                                <input type="password" name="sslcommerz_store_password" class="tn-form-control"
+                                    autocomplete="new-password" placeholder="Leave blank to keep the current password">
+                                <small class="text-muted">
+                                    {{ ($settings['sslcommerz_store_password_configured'] ?? false) ? 'A store password is configured.' : 'No store password is configured.' }}
+                                </small>
+                            </div>
                         </div>
                     </div>
                 </div>

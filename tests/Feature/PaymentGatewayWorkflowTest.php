@@ -26,14 +26,16 @@ class PaymentGatewayWorkflowTest extends TestCase
         $payment = $this->createPendingPayment($customer, $booking);
 
         $this->fakeGatewayResponses([
-            'sp_code' => '000',
-            'transaction_status' => 'Success',
+            'status' => 'VALID',
             'amount' => 450,
             'currency' => 'BDT',
         ]);
 
         $this->actingAs($customer)
-            ->post(route('payment.success'), ['order_id' => $payment->transaction_id])
+            ->post(route('payment.success'), [
+                'tran_id' => $payment->transaction_id,
+                'val_id' => 'test-validation-id',
+            ])
             ->assertRedirect(route('payment.checkout', $booking));
 
         $this->assertDatabaseHas('payments', [
@@ -57,13 +59,15 @@ class PaymentGatewayWorkflowTest extends TestCase
         $payment = $this->createPendingPayment($customer, $booking);
 
         $this->fakeGatewayResponses([
-            'sp_code' => '000',
-            'transaction_status' => 'Success',
+            'status' => 'VALID',
             'amount' => 100,
             'currency' => 'BDT',
         ]);
 
-        $this->post(route('payment.ipn'), ['order_id' => $payment->transaction_id])
+        $this->post(route('payment.ipn'), [
+            'tran_id' => $payment->transaction_id,
+            'val_id' => 'test-validation-id',
+        ])
             ->assertStatus(400)
             ->assertContent('INVALID');
 
@@ -109,6 +113,43 @@ class PaymentGatewayWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_demo_sslcommerz_sandbox_payment_redirects_to_gateway(): void
+    {
+        $customer = User::factory()->create();
+        $booking = Booking::factory()->for($customer)->create([
+            'status' => 'pending',
+            'amount' => 450,
+            'discount_amount' => 0,
+        ]);
+
+        config([
+            'services.sslcommerz.store_id' => 'demo-store',
+            'services.sslcommerz.store_password' => 'demo-password',
+        ]);
+
+        Http::fake([
+            'https://sandbox.sslcommerz.com/gwprocess/v4/api.php' => Http::response([
+                'status' => 'SUCCESS',
+                'GatewayPageURL' => 'https://sandbox.sslcommerz.com/gwprocess/v4/payment',
+            ]),
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('payment.initiate'), [
+                'booking_id' => $booking->id,
+                'payment_method' => 'card',
+            ])
+            ->assertRedirect('https://sandbox.sslcommerz.com/gwprocess/v4/payment');
+
+        Http::assertSent(function ($request): bool {
+            return $request->url() === 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php'
+                && $request['store_id'] === 'demo-store'
+                && $request['store_passwd'] === 'demo-password'
+                && $request['currency'] === 'BDT'
+                && (float) $request['total_amount'] === 450.0;
+        });
+    }
+
     private function createPendingPayment(User $customer, Booking $booking): Payment
     {
         return Payment::query()->create([
@@ -125,17 +166,13 @@ class PaymentGatewayWorkflowTest extends TestCase
     private function fakeGatewayResponses(array $verification): void
     {
         config([
-            'services.shurjopay.sandbox' => true,
-            'services.shurjopay.retry_times' => 2,
-            'services.shurjopay.retry_delay_ms' => 1,
+            'services.sslcommerz.store_id' => 'test-store',
+            'services.sslcommerz.store_password' => 'test-password',
         ]);
 
         Http::fake([
-            'https://sandbox.shurjopayment.com/api/get_token' => Http::response([
-                'token' => 'gateway-token',
-                'store_id' => 'store-1',
-            ]),
-            'https://sandbox.shurjopayment.com/api/verification' => Http::response($verification),
+            'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php'
+                => Http::response($verification),
         ]);
     }
 }

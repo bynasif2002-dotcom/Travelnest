@@ -9,7 +9,7 @@
                 <div>
                     <span class="section-tag">Secure checkout</span>
                     <h1 class="payment-title">Confirm and pay</h1>
-                    <p class="payment-subtitle">Complete your booking with a secure payment powered by ShurjoPay.</p>
+                    <p class="payment-subtitle">Complete your booking with the demo SSLCommerz sandbox.</p>
                 </div>
             </div>
 
@@ -273,8 +273,7 @@
 
                             <div class="payment-note">
                                 <i class="fas fa-lock"></i>
-                                Payments are processed via ShurjoPay
-                                {{ config('services.shurjopay.sandbox') ? 'sandbox' : 'gateway' }}.
+                                Payments are processed via the demo SSLCommerz sandbox.
                             </div>
                             @if (!app()->environment('production'))
                                 <div class="payment-note">

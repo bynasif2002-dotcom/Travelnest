@@ -35,6 +35,8 @@ class AdminSettingsTest extends TestCase
                 'shurjopay_password' => 'gateway-secret',
                 'shurjopay_store_id' => 'store-123',
                 'shurjopay_sandbox' => '1',
+                'sslcommerz_store_id' => 'demo-store-123',
+                'sslcommerz_store_password' => 'demo-store-secret',
                 'mail_driver' => 'log',
                 'mail_host' => 'smtp.example.test',
                 'mail_port' => 2525,
@@ -53,6 +55,10 @@ class AdminSettingsTest extends TestCase
             'mail-secret',
             Crypt::decryptString(Setting::query()->where('key', 'mail_password')->value('value'))
         );
+        $this->assertSame(
+            'demo-store-secret',
+            Crypt::decryptString(Setting::query()->where('key', 'sslcommerz_store_password')->value('value'))
+        );
 
         $settingsPage = $this->get(route('admin.settings'))
             ->assertOk()
@@ -61,6 +67,7 @@ class AdminSettingsTest extends TestCase
         $settingsPage->assertViewHas('settings', function (array $settings) {
             $this->assertArrayNotHasKey('shurjopay_password', $settings);
             $this->assertArrayNotHasKey('mail_password', $settings);
+            $this->assertArrayNotHasKey('sslcommerz_store_password', $settings);
 
             return true;
         });
@@ -77,6 +84,8 @@ class AdminSettingsTest extends TestCase
         $this->assertSame('gateway-secret', config('services.shurjopay.password'));
         $this->assertSame('store-123', config('services.shurjopay.store_id'));
         $this->assertTrue(config('services.shurjopay.sandbox'));
+        $this->assertSame('demo-store-123', config('services.sslcommerz.store_id'));
+        $this->assertSame('demo-store-secret', config('services.sslcommerz.store_password'));
 
         $customer = User::factory()->create();
         $this->actingAs($customer)
