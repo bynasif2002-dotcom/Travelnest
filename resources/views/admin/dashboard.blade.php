@@ -63,6 +63,55 @@
         </div>
     </div>
 
+    @if (auth()->user()->hasAdminPermission('admin.users.manage'))
+        <div class="tn-card-static p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                <div>
+                    <h3 class="mb-1">User module</h3>
+                    <p class="text-muted-tn mb-0">Manage every TravelNest account type from one module.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('admin.users') }}" class="btn-outline-tn">
+                        <i class="fas fa-users me-1"></i> Open User Module
+                    </a>
+                    <a href="{{ route('admin.users', ['create' => 1]) }}" class="btn-primary-tn">
+                        <i class="fas fa-plus me-1"></i> Add User
+                    </a>
+                </div>
+            </div>
+            <div class="row g-3">
+                @foreach ([
+                    ['admin', 'Admin', 'Full platform administration', 'fa-user-shield'],
+                    ['agency', 'Agency', 'Travel partner account', 'fa-building'],
+                    ['customer', 'Customer / General User', 'Booking and travel account', 'fa-user'],
+                    ['super_admin', 'Super Admin', 'Highest platform control', 'fa-crown'],
+                ] as [$role, $label, $description, $icon])
+                    @php
+                        $count = $role === 'customer'
+                            ? $userRoleCounts->get('customer', 0) + $userRoleCounts->get('user', 0)
+                            : $userRoleCounts->get($role, 0);
+                    @endphp
+                    <div class="col-sm-6 col-xl-3">
+                        <div class="p-3 rounded-3" style="background:#f8faf9;border:1px solid #e8e2d6;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="stat-icon purple dashboard-stat-icon" style="width:42px;height:42px;">
+                                    <i class="fas {{ $icon }}"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-baseline gap-2">
+                                        <strong style="font-size:1.25rem;">{{ number_format($count) }}</strong>
+                                        <span style="font-weight:600;">{{ $label }}</span>
+                                    </div>
+                                    <div class="text-muted-tn" style="font-size:0.82rem;">{{ $description }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <!-- Charts summarize stored payment and booking records. -->
     <div class="row g-4 mb-4">
         <!-- Revenue Trend -->

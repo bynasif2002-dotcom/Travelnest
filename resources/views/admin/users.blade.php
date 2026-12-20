@@ -36,6 +36,37 @@
         </div>
     </form>
 
+    <!-- TravelNest user type information. -->
+    <div class="tn-card-static p-4 mb-4">
+        <div class="mb-3">
+            <h3 class="mb-1">TravelNest user types</h3>
+            <p class="text-muted-tn mb-0">Account roles supported by the user module.</p>
+        </div>
+        <div class="row g-3">
+            @foreach ([
+                ['admin', 'Admin', 'Full platform administration', 'fa-user-shield'],
+                ['agency', 'Agency', 'Travel partner account', 'fa-building'],
+                ['customer', 'Customer / General User', 'Booking and travel account', 'fa-user'],
+                ['super_admin', 'Super Admin', 'Highest platform control', 'fa-crown'],
+            ] as [$role, $label, $description, $icon])
+                @php
+                    $count = $role === 'customer'
+                        ? $roleCounts->get('customer', 0) + $roleCounts->get('user', 0)
+                        : $roleCounts->get($role, 0);
+                @endphp
+                <div class="col-sm-6 col-xl-3">
+                    <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background:#f8faf9;border:1px solid #e8e2d6;">
+                        <i class="fas {{ $icon }} text-primary-tn"></i>
+                        <div>
+                            <div style="font-weight:600;">{{ $label }} <span class="text-muted-tn">({{ $count }})</span></div>
+                            <div class="text-muted-tn" style="font-size:0.82rem;">{{ $description }}</div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
     <!-- Role filter pills. -->
     <div class="d-flex flex-wrap gap-2 mb-4" id="userRoleFilters">
         @php
@@ -57,6 +88,16 @@
             href="{{ route('admin.users', array_merge($roleBase, ['role' => 'customer'])) }}" data-role="customer">
             Customers <span class="pill-count" id="countCustomer">{{ $roleCounts->get('customer', 0) }}</span>
         </a>
+        <a class="filter-pill {{ $roleFilter === 'user' ? 'active' : '' }}"
+            href="{{ route('admin.users', array_merge($roleBase, ['role' => 'user'])) }}" data-role="user">
+            General Users <span class="pill-count">{{ $roleCounts->get('user', 0) }}</span>
+        </a>
+        @if ($canManageSuperAdmins)
+            <a class="filter-pill {{ $roleFilter === 'super_admin' ? 'active' : '' }}"
+                href="{{ route('admin.users', array_merge($roleBase, ['role' => 'super_admin'])) }}" data-role="super_admin">
+                Super Admins <span class="pill-count">{{ $roleCounts->get('super_admin', 0) }}</span>
+            </a>
+        @endif
         @foreach (['operations' => 'Operations', 'finance' => 'Finance', 'content_editor' => 'Content Editors'] as $staffRole => $staffLabel)
             <a class="filter-pill {{ $roleFilter === $staffRole ? 'active' : '' }}"
                 href="{{ route('admin.users', array_merge($roleBase, ['role' => $staffRole])) }}" data-role="{{ $staffRole }}">
@@ -247,6 +288,7 @@
                                 <label class="tn-form-label" for="userRole">Role</label>
                                 <select class="tn-form-control" id="userRole" name="role" required>
                                     <option value="customer">Customer</option>
+                                    <option value="user">General User</option>
                                     <option value="agency">Agency</option>
                                     <option value="admin">Admin</option>
                                     <option value="operations">Operations</option>
@@ -296,6 +338,7 @@
             const addButtons = document.querySelectorAll('[data-add-user]');
             const detailModalElement = document.getElementById('userDetailModal');
             const detailModal = detailModalElement ? new bootstrap.Modal(detailModalElement) : null;
+            const formModalElement = document.getElementById('userFormModal');
 
             const updatePasswordRequirement = () => {
                 const isSuperAdminRole = roleSelect.value === 'super_admin';
@@ -388,6 +431,12 @@
 
             roleSelect.addEventListener('change', updatePasswordRequirement);
             updatePasswordRequirement();
+
+            if (new URLSearchParams(window.location.search).get('create') === '1' && formModalElement) {
+                resetForm();
+                if (formTitle) formTitle.textContent = 'Add User';
+                bootstrap.Modal.getOrCreateInstance(formModalElement).show();
+            }
 
             document.querySelectorAll('[data-action="view"]').forEach((button) => {
                 button.addEventListener('click', (event) => {

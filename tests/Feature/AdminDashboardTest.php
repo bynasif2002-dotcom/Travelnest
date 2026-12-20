@@ -83,6 +83,13 @@ class AdminDashboardTest extends TestCase
             ->assertViewHas('activeBookings', 2)
             ->assertViewHas('registeredAgencies', 2)
             ->assertViewHas('totalUsers', 1)
+            ->assertViewHas('userRoleCounts', function ($counts) {
+                $this->assertSame(1, $counts->get('admin'));
+                $this->assertSame(1, $counts->get('operations'));
+                $this->assertSame(1, $counts->get('customer'));
+
+                return true;
+            })
             ->assertViewHas('revenueTrend', function ($trend) {
                 $this->assertCount(7, $trend);
                 $this->assertSame(500.0, $trend[5]);
@@ -99,6 +106,8 @@ class AdminDashboardTest extends TestCase
                 return true;
             })
             ->assertSee('BDT 1,300.00')
+            ->assertSee('User module')
+            ->assertSee('Add User')
             ->assertDontSee('$124,563');
     }
 

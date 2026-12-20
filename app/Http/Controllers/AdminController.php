@@ -40,6 +40,10 @@ class AdminController extends Controller
 
         $registeredAgencies = Agency::query()->count();
         $totalUsers = User::query()->whereIn('role', ['customer', 'user'])->count();
+        $userRoleCounts = User::query()
+            ->selectRaw('role, count(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
 
         $revenueTrendLabels = [];
         $revenueTrend = [];
@@ -84,6 +88,7 @@ class AdminController extends Controller
             'activeBookings' => $activeBookings,
             'registeredAgencies' => $registeredAgencies,
             'totalUsers' => $totalUsers,
+            'userRoleCounts' => $userRoleCounts,
             'revenueTrendLabels' => $revenueTrendLabels,
             'revenueTrend' => $revenueTrend,
             'bookingCategoryLabels' => $bookingCategoryCounts->keys()->values()->all(),

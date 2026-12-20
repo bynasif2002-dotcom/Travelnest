@@ -99,6 +99,7 @@ class AdminAgencyController extends Controller
             'contact_person' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:agencies,email'],
             'phone' => ['required', 'string', 'max:50'],
+            'password' => ['required', 'string', 'min:6'],
             'status' => ['required', 'in:pending,approved,rejected,suspended'],
             'registered_at' => ['nullable', 'date'],
             // Validate verification fields
@@ -128,6 +129,7 @@ class AdminAgencyController extends Controller
             'contact_person' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:agencies,email,' . $agency->id],
             'phone' => ['required', 'string', 'max:50'],
+            'password' => ['nullable', 'string', 'min:6'],
             'status' => ['required', 'in:pending,approved,rejected,suspended'],
             'registered_at' => ['nullable', 'date'],
             // Validate verification fields
@@ -136,6 +138,10 @@ class AdminAgencyController extends Controller
         ]);
 
         $previousDocument = $agency->business_document;
+
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
 
         // Handle business document file upload if provided
         if ($request->hasFile('business_document')) {

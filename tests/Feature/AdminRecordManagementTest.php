@@ -274,12 +274,18 @@ class AdminRecordManagementTest extends TestCase
         $this->get(route('admin.agencies'))
             ->assertOk()
             ->assertSee('Create')
+            ->assertSee('name="password"', false)
+            ->assertSee('name="trade_license_number"', false)
+            ->assertSee('name="business_document"', false)
             ->assertSee('Read')
             ->assertSee('Update')
             ->assertSee('Delete');
 
         $this->get(route('admin.users'))
             ->assertOk()
+            ->assertSee('TravelNest user types')
+            ->assertSee('Customer / General User')
+            ->assertSee('Add User')
             ->assertSee('Create')
             ->assertSee('Read')
             ->assertSee('Update')

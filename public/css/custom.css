@@ -1733,6 +1733,34 @@ a {
   min-height: 100vh;
 }
 
+body.user-login-page {
+  height: 100vh;
+  overflow: hidden;
+}
+
+body.user-login-page .login-page,
+body.user-login-page .login-page > .row {
+  height: 100vh;
+  overflow: hidden;
+}
+
+body.user-login-page .login-left,
+body.user-login-page .login-right {
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+body.user-login-page .login-right {
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+body.user-login-page .login-form-card {
+  max-height: calc(100vh - 3rem);
+  overflow: hidden;
+}
+
 .login-left {
   background: linear-gradient(135deg, #0f172a 0%, #ea580c 100%);
   min-height: 100vh;
@@ -2118,6 +2146,44 @@ a {
 
   .header-page-title {
     font-size: 16px;
+  }
+}
+
+@media (max-height: 700px) {
+  body.user-login-page .login-form-card {
+    padding: 1.25rem 1.5rem;
+  }
+
+  body.user-login-page .login-heading {
+    font-size: 22px;
+  }
+
+  body.user-login-page .login-subheading {
+    margin-bottom: 1rem;
+  }
+
+  body.user-login-page .login-form-group {
+    margin-bottom: 0.75rem;
+  }
+
+  body.user-login-page .login-remember-row {
+    margin-bottom: 1rem;
+  }
+
+  body.user-login-page .login-divider {
+    margin: 1rem 0;
+  }
+
+  body.user-login-page .login-form-card .text-center.mt-4 {
+    margin-top: 0.75rem !important;
+  }
+
+  body.user-login-page .login-form-card .text-center.mt-3 {
+    margin-top: 0.5rem !important;
+  }
+
+  body.user-login-page .login-form-card .text-center.mt-2 {
+    margin-top: 0.25rem !important;
   }
 }
 

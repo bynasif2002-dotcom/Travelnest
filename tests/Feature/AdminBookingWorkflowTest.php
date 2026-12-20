@@ -7,7 +7,6 @@ use App\Models\AdminNotification;
 use App\Models\Booking;
 use App\Models\Coupon;
 use App\Models\Package;
-use App\Models\PackageReview;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -350,96 +349,6 @@ class AdminBookingWorkflowTest extends TestCase
             ->assertSessionHasErrors('coupon_code');
 
         $this->assertDatabaseCount('bookings', 0);
-    }
-
-    public function test_paid_customer_can_submit_package_review_for_moderation(): void
-    {
-        $agency = Agency::query()->create([
-            'name' => 'Review Agency',
-            'contact_person' => 'Agent',
-            'email' => 'review@example.test',
-            'phone' => '0123456789',
-            'password' => 'password',
-            'status' => 'approved',
-        ]);
-        $package = Package::query()->create([
-            'agency_id' => $agency->id,
-            'name' => 'Reviewed Tour',
-            'category' => 'Tour',
-            'price' => 4000,
-            'duration' => '2 days',
-            'location' => 'Sylhet',
-            'capacity' => 10,
-            'booked' => 0,
-            'status' => 'active',
-        ]);
-        $customer = User::factory()->create();
-        $booking = Booking::factory()->for($customer)->create([
-            'agency_id' => $agency->id,
-            'package_id' => $package->id,
-            'status' => 'confirmed',
-        ]);
-        Payment::query()->create([
-            'user_id' => $customer->id,
-            'booking_id' => $booking->id,
-            'amount' => 4000,
-            'currency' => 'BDT',
-            'payment_method' => 'card',
-            'transaction_id' => 'REVIEW-TXN-1',
-            'status' => 'paid',
-            'paid_at' => now(),
-        ]);
-
-        $this->actingAs($customer)
-            ->post(route('packages.reviews.store', $package), [
-                'rating' => 5,
-                'title' => 'Excellent trip',
-                'comment' => 'The package and guide were excellent.',
-            ])
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('package_reviews', [
-            'package_id' => $package->id,
-            'user_id' => $customer->id,
-            'rating' => 5,
-            'status' => 'pending',
-            'verified_purchase' => true,
-        ]);
-    }
-
-    public function test_unpaid_customer_cannot_submit_package_review(): void
-    {
-        $agency = Agency::query()->create([
-            'name' => 'No Review Agency',
-            'contact_person' => 'Agent',
-            'email' => 'noreview@example.test',
-            'phone' => '0123456789',
-            'password' => 'password',
-            'status' => 'approved',
-        ]);
-        $package = Package::query()->create([
-            'agency_id' => $agency->id,
-            'name' => 'Unpaid Tour',
-            'category' => 'Tour',
-            'price' => 2000,
-            'duration' => '1 day',
-            'location' => 'Dhaka',
-            'capacity' => 10,
-            'booked' => 0,
-            'status' => 'active',
-        ]);
-        $customer = User::factory()->create();
-
-        $this->actingAs($customer)
-            ->from(route('packages'))
-            ->post(route('packages.reviews.store', $package), [
-                'rating' => 4,
-                'comment' => 'I have not actually paid for this package.',
-            ])
-            ->assertRedirect(route('packages'))
-            ->assertSessionHasErrors('review');
-
-        $this->assertDatabaseCount('package_reviews', 0);
     }
 
     public function test_package_capacity_is_reserved_and_sold_out_bookings_are_rejected(): void

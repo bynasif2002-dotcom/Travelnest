@@ -1,4 +1,4 @@
-kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
+{{-- Use the shared admin layout for consistent UI. --}}
 @extends('layouts.admin')
 
 {{-- Browser tab title. --}}
@@ -459,7 +459,8 @@ kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <form id="agencyForm" class="row g-3" method="POST" action="{{ route('admin.agencies.store') }}">
+                    <form id="agencyForm" class="row g-3" method="POST" action="{{ route('admin.agencies.store') }}"
+                        enctype="multipart/form-data">
                         @csrf
                         <input type="hidden" id="agencyFormMethod" name="_method" value="POST">
                         <div class="col-md-6">
@@ -490,6 +491,23 @@ kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
                             <label class="tn-form-label" for="agencyRegistered">Registered</label>
                             <input class="tn-form-control" id="agencyRegistered" name="registered_at" type="date">
                         </div>
+                        <div class="col-md-6">
+                            <label class="tn-form-label" for="agencyTradeLicense">Trade License Number</label>
+                            <input class="tn-form-control" id="agencyTradeLicense" name="trade_license_number"
+                                type="text" maxlength="255">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="tn-form-label" for="agencyPassword">Password</label>
+                            <input class="tn-form-control" id="agencyPassword" name="password" type="password"
+                                minlength="6" required>
+                            <small class="text-muted-tn" id="agencyPasswordHelp">Required for a new agency login.</small>
+                        </div>
+                        <div class="col-12">
+                            <label class="tn-form-label" for="agencyBusinessDocument">Business Document</label>
+                            <input class="tn-form-control" id="agencyBusinessDocument" name="business_document"
+                                type="file" accept=".pdf,.jpg,.jpeg,.png">
+                            <small class="text-muted-tn">PDF, JPG, JPEG or PNG, up to 5 MB.</small>
+                        </div>
                     </form>
                 </div>
                 <div class="modal-footer">
@@ -517,6 +535,8 @@ kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
                 form.action = "{{ route('admin.agencies.store') }}";
                 formMethod.value = 'POST';
                 form.reset();
+                document.getElementById('agencyPassword').required = true;
+                document.getElementById('agencyPasswordHelp').textContent = 'Required for a new agency login.';
             };
 
             const setDetailModal = (row) => {
@@ -667,6 +687,11 @@ kmnnnt bhvf b{{-- Use the shared admin layout for consistent UI. --}}
                     document.getElementById('agencyPhone').value = row.dataset.phone || '';
                     document.getElementById('agencyStatus').value = row.dataset.status || 'pending';
                     document.getElementById('agencyRegistered').value = row.dataset.registeredRaw || '';
+                    document.getElementById('agencyTradeLicense').value = row.dataset.tradeLicense || '';
+                    document.getElementById('agencyPassword').value = '';
+                    document.getElementById('agencyPassword').required = false;
+                    document.getElementById('agencyPasswordHelp').textContent =
+                        'Leave blank to keep the existing password.';
                     const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('agencyFormModal'));
                     modal.show();
                 });

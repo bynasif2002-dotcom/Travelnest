@@ -24,6 +24,12 @@
                 <span class="nav-label-text">Dashboard</span>
             </a>
         @endif
+        @if ($adminUser->hasAdminPermission('admin.users.manage'))
+            <a href="{{ route('admin.users') }}" class="sidebar-nav-item {{ request()->is('admin/users*') ? 'active' : '' }}">
+                <i class="fas fa-users"></i>
+                <span class="nav-label-text">Users</span>
+            </a>
+        @endif
         @if ($adminUser->hasAdminPermission('admin.agencies.manage'))
             <a href="{{ url('/admin/agencies') }}" class="sidebar-nav-item {{ request()->is('admin/agencies*') ? 'active' : '' }}">
                 <i class="fas fa-building"></i>
@@ -47,10 +53,6 @@
         @if ($adminUser->hasAdminPermission('admin.inventory.manage') || $adminUser->hasAdminPermission('admin.payments.manage') || $adminUser->hasAdminPermission('admin.reports.view'))
             <div class="nav-group-label">MANAGEMENT</div>
             @if ($adminUser->hasAdminPermission('admin.inventory.manage'))
-                <a href="{{ route('admin.reviews') }}" class="sidebar-nav-item {{ request()->is('admin/reviews*') ? 'active' : '' }}">
-                    <i class="fas fa-star"></i>
-                    <span class="nav-label-text">Package Reviews</span>
-                </a>
                 <a href="{{ url('/admin/hotels') }}" class="sidebar-nav-item {{ request()->is('admin/hotels*') ? 'active' : '' }}">
                     <i class="fas fa-hotel"></i>
                     <span class="nav-label-text">Hotels</span>

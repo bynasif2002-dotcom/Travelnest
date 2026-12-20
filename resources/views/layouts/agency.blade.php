@@ -38,6 +38,14 @@
                     <i class="fas fa-box-open"></i>
                     <span class="nav-label-text">My Packages</span>
                 </a>
+                <a href="{{ route('agency.availability') }}" class="sidebar-nav-item {{ request()->routeIs('agency.availability') ? 'active' : '' }}">
+                    <i class="fas fa-calendar-days"></i>
+                    <span class="nav-label-text">Availability</span>
+                </a>
+                <a href="{{ route('agency.earnings') }}" class="sidebar-nav-item {{ request()->routeIs('agency.earnings') ? 'active' : '' }}">
+                    <i class="fas fa-chart-line"></i>
+                    <span class="nav-label-text">Earnings</span>
+                </a>
             </nav>
 
             <div class="sidebar-user-section">

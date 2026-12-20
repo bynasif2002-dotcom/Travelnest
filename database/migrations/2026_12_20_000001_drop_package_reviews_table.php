@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::dropIfExists('package_reviews');
+    }
+
+    public function down(): void
+    {
         Schema::create('package_reviews', function (Blueprint $table) {
             $table->id();
             $table->foreignId('package_id')->constrained()->cascadeOnDelete();
@@ -22,10 +27,5 @@ return new class extends Migration
 
             $table->unique(['package_id', 'user_id']);
         });
-    }
-
-    public function down(): void
-    {
-        Schema::dropIfExists('package_reviews');
     }
 };

@@ -27,6 +27,7 @@ class AdminAgencyWorkflowTest extends TestCase
             'contact_person' => 'Agency Owner',
             'email' => 'lifecycle@example.test',
             'phone' => '0123456789',
+            'password' => 'AgencyPassword123!',
             'status' => 'pending',
             'trade_license_number' => 'TRADE-100',
             'business_document' => UploadedFile::fake()->create(
@@ -74,6 +75,11 @@ class AdminAgencyWorkflowTest extends TestCase
         $this->assertSame('approved', $agency->status);
         $this->assertNotNull($agency->approved_at);
         $this->assertNull($agency->rejected_at);
+
+        $this->post(route('agency.login.submit'), [
+            'email' => $agency->email,
+            'password' => 'AgencyPassword123!',
+        ])->assertRedirect(route('agency.dashboard'));
 
         $this->put(route('admin.agencies.reject', $agency))
             ->assertRedirect(route('admin.agencies'))

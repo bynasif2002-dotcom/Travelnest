@@ -13,7 +13,6 @@ use App\Http\Controllers\AdminHomeContentController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminPageHeroController;
 use App\Http\Controllers\AdminPackageController;
-use App\Http\Controllers\AdminReviewController;
 use App\Http\Controllers\AdminPaymentController;
 use App\Http\Controllers\AdminStoryController;
 use App\Http\Controllers\AdminTransportController;
@@ -28,6 +27,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SuperAdminAuthController;
@@ -100,12 +100,9 @@ Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback']
     ->name('socialite.callback');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/user', function () {
-        return redirect()->route('user.bookings.index');
-    })->name('user.dashboard');
+    Route::get('/user', [UserController::class, 'dashboard'])->name('user.dashboard');
+    Route::get('/bookings', [UserController::class, 'bookings'])->name('user.bookings.index');
 
-    Route::post('/packages/{package}/reviews', [PageController::class, 'storeReview'])
-        ->name('packages.reviews.store');
     Route::post('/bookings/from-package', [BookingController::class, 'storeFromPackage'])
         ->name('bookings.from-package');
     Route::put('/bookings/{booking}/coupon', [BookingController::class, 'updateCoupon'])
@@ -116,17 +113,6 @@ Route::middleware('auth')->group(function () {
         ->name('bookings.cancel');
     Route::put('/bookings/{booking}/travel-date', [BookingController::class, 'updateTravelDate'])
         ->name('bookings.travel-date');
-
-    // User bookings page - view all bookings
-    Route::get('/bookings', function () {
-        // Get all bookings for the authenticated user
-        $bookings = \App\Models\Booking::where('user_id', auth()->id())
-            ->with(['agency', 'payments', 'modifications'])
-            ->latest()
-            ->get();
-
-        return view('user.bookings.index', compact('bookings'));
-    })->name('user.bookings.index');
 
     // Payment routes - simple payment processing
     Route::get('/payment/checkout/{booking}', [PaymentController::class, 'checkout'])->name('payment.checkout');
@@ -210,12 +196,6 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
         Route::put('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('admin.bookings.status');
         Route::put('/bookings/{booking}/refund', [AdminBookingController::class, 'updateRefundStatus'])->name('admin.bookings.refund');
     });
-    Route::middleware('admin.permission:admin.inventory.manage')->group(function () {
-        Route::get('/reviews', [AdminReviewController::class, 'index'])->name('admin.reviews');
-        Route::put('/reviews/{review}', [AdminReviewController::class, 'update'])->name('admin.reviews.update');
-        Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('admin.reviews.destroy');
-    });
-
     Route::middleware('admin.permission:admin.inventory.manage')->group(function () {
         Route::get('/packages', [AdminPackageController::class, 'index'])->name('admin.packages');
         Route::post('/packages', [AdminPackageController::class, 'store'])->name('admin.packages.store');
